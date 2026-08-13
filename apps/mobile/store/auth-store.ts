@@ -24,7 +24,7 @@ interface AuthState {
   completeOnboarding: () => Promise<void>;
   resetOnboarding: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName?: string) => Promise<void>;
+  register: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -130,8 +130,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     void syncPushTokenWithApi();
   },
 
-  register: async (email, password, displayName) => {
-    const result = await authApi.register({ email, password, displayName });
+  register: async (email, password, firstName, lastName) => {
+    const result = await authApi.register({ email, password, firstName, lastName });
     await persistAuthTokens(result.tokens);
     set({
       user: result.user,

@@ -32,7 +32,8 @@ export class AuthService {
       data: {
         email: input.email.toLowerCase(),
         passwordHash: await hashPassword(input.password),
-        displayName: input.displayName ?? null,
+        firstName: input.firstName,
+        lastName: input.lastName,
       },
     });
 
@@ -44,8 +45,16 @@ export class AuthService {
       where: { email: input.email.toLowerCase() },
     });
 
-    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
-      throw new AppError('UNAUTHORIZED', 'E-posta veya şifre hatalı.', 401);
+    if (!user) {
+      throw new AppError(
+        'NOT_FOUND',
+        'Bu e-posta ile kayıtlı hesap bulunamadı. Lütfen kayıt ol.',
+        404,
+      );
+    }
+
+    if (!(await verifyPassword(input.password, user.passwordHash))) {
+      throw new AppError('UNAUTHORIZED', 'Şifre hatalı.', 401);
     }
 
     return this.issueAuthResponse(user);
@@ -89,7 +98,8 @@ export class AuthService {
     const user = await prisma.user.update({
       where: { id: userId },
       data: {
-        displayName: input.displayName,
+        firstName: input.firstName,
+        lastName: input.lastName,
         preferredCurrency: input.preferredCurrency,
         timezone: input.timezone,
         themePreference: input.themePreference,
@@ -98,10 +108,24 @@ export class AuthService {
     return toUserPublic(user);
   }
 
+  async deleteMe(userId: string, password: string): Promise<void> {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new AppError('NOT_FOUND', 'Kullanıcı bulunamadı.', 404);
+    }
+
+    if (!(await verifyPassword(password, user.passwordHash))) {
+      throw new AppError('UNAUTHORIZED', 'Şifre hatalı.', 401);
+    }
+
+    await prisma.user.delete({ where: { id: userId } });
+  }
+
   private async issueAuthResponse(user: {
     id: string;
     email: string;
-    displayName: string | null;
+    firstName: string | null;
+    lastName: string | null;
     preferredCurrency: string;
     timezone: string;
     themePreference: string;

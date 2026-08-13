@@ -23,7 +23,8 @@ export function toUserPublic(user: User): UserPublic {
   return {
     id: user.id,
     email: user.email,
-    displayName: user.displayName,
+    firstName: user.firstName,
+    lastName: user.lastName,
     preferredCurrency: user.preferredCurrency as UserPublic['preferredCurrency'],
     timezone: user.timezone,
     themePreference: user.themePreference as ThemePreference,

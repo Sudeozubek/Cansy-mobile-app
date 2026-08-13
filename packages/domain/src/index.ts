@@ -27,3 +27,10 @@ export {
   REMINDER_DAY_OPTIONS,
   type ReminderDaysBefore,
 } from './reminders.js';
+
+export {
+  assessPasswordStrength,
+  isPasswordStrongEnoughForRegister,
+  type PasswordStrengthLevel,
+  type PasswordStrengthResult,
+} from './password.js';

@@ -1,4 +1,5 @@
 import {
+  deleteMeBodySchema,
   loginBodySchema,
   refreshBodySchema,
   registerBodySchema,
@@ -52,5 +53,11 @@ export async function registerAuthRoutes(
   app.patch('/me', { preHandler: authenticate }, async (request) => {
     const body = updateMeBodySchema.parse(request.body);
     return authService.updateMe(request.user.sub, body);
+  });
+
+  app.delete('/me', { preHandler: authenticate }, async (request, reply) => {
+    const body = deleteMeBodySchema.parse(request.body);
+    await authService.deleteMe(request.user.sub, body.password);
+    return reply.status(204).send();
   });
 }

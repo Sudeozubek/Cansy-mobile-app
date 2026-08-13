@@ -9,6 +9,7 @@ export const apiErrorSchema = z.object({
 });
 
 export * from './auth.js';
+export * from './person-name.js';
 export * from './providers.js';
 export * from './subscriptions.js';
 export * from './cancellation.js';

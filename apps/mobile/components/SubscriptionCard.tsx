@@ -45,6 +45,13 @@ export function SubscriptionCard({ subscription, onPress }: SubscriptionCardProp
             <Text style={[styles.renewal, { color: isCancelled ? colors.light.inkTertiary : urgencyColor }]}>
               {isCancelled ? t.subscriptions.cancelledBadge : formatRenewalLabel(subscription.daysUntilRenewal)}
             </Text>
+            {!isCancelled && subscription.cansScore != null ? (
+              <View style={styles.scoreBadge}>
+                <Text style={styles.scoreBadgeText}>
+                  {t.subscriptions.scoreBadge.replace('{score}', String(subscription.cansScore))}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <Text style={[styles.amount, isCancelled && styles.textMuted]}>
             {formatMoney(subscription.amount, subscription.currency)}
@@ -96,6 +103,20 @@ const styles = StyleSheet.create({
   renewal: {
     fontSize: typography.caption.fontSize,
     marginTop: 4,
+  },
+  scoreBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: colors.light.lavenderSoft,
+  },
+  scoreBadgeText: {
+    fontSize: typography.label.fontSize,
+    fontWeight: '600',
+    color: colors.light.indigo,
+    letterSpacing: 0.3,
   },
   amount: {
     fontSize: typography.body.fontSize,

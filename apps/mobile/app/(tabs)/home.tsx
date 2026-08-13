@@ -1,3 +1,4 @@
+import { getUserGreetingName } from '@cansy/shared-types';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +15,7 @@ import { useAuthStore } from '@/store/auth-store';
 export default function HomeScreen() {
   const user = useAuthStore((s) => s.user);
   const { data, isLoading } = useDashboard();
-  const displayName = user?.displayName ?? user?.email.split('@')[0] ?? '';
+  const greetingName = user ? getUserGreetingName(user) : '';
 
   return (
     <AtmosphereBackground>
@@ -32,7 +33,7 @@ export default function HomeScreen() {
           </View>
 
           <Text style={styles.greeting}>
-            {t.home.greeting}, {displayName}
+            {t.home.greeting}, {greetingName}
           </Text>
 
           {isLoading || !data ? (

@@ -84,7 +84,8 @@ model User {
   id                String          @id @default(cuid())
   email             String          @unique
   passwordHash      String
-  displayName       String?
+  firstName         String?
+  lastName          String?
   preferredCurrency String          @default("TRY")
   timezone          String          @default("Europe/Istanbul")
   themePreference   ThemePreference @default(system)

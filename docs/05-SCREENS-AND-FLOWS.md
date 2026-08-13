@@ -44,7 +44,7 @@ Pre-auth stack: Splash → Onboarding → Auth
 | 18 | Settings | `/(tabs)/settings` | Ayarlar |
 | 19 | Profile | `/settings/profile` | Ayarlar |
 
-Mockup reference: `design/mockups/v4-*.png`
+Mockup reference: `design/mockups/v4-*.png` — **always match v4 indigo soft-glass** (see [03-DESIGN.md](./03-DESIGN.md)). Key screens: `v4-01` dashboard, `v4-02` auth, `v4-03` subscriptions list/detail.
 
 ---
 

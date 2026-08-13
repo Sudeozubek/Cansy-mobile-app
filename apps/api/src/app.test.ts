@@ -34,6 +34,15 @@ describe('API integration', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  it('DELETE /me requires authentication', async () => {
+    const response = await app.inject({
+      method: 'DELETE',
+      url: '/me',
+      payload: { password: 'testpass' },
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
   it('GET /providers requires authentication', async () => {
     const response = await app.inject({ method: 'GET', url: '/providers' });
     expect(response.statusCode).toBe(401);

@@ -54,7 +54,8 @@ export interface ApiErrorBody {
 export interface UserPublic {
   id: string;
   email: string;
-  displayName: string | null;
+  firstName: string | null;
+  lastName: string | null;
   preferredCurrency: SupportedCurrency;
   timezone: string;
   themePreference: ThemePreference;
@@ -82,3 +83,4 @@ export interface HealthResponse {
 export * from './subscriptions.js';
 export * from './reminders.js';
 export * from './import.js';
+export * from './user.js';
