@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getCountdownUrgency } from '@cansy/domain';
 import type { SubscriptionPublic } from '@cansy/shared-types';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { formatMoney, formatRenewalLabel } from '@/lib/format';
 import { typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
@@ -17,20 +18,6 @@ export function SubscriptionCard({ subscription, onPress }: SubscriptionCardProp
     card: { marginBottom: 12 },
     cardCancelled: { opacity: 0.72 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: c.lavenderSoft,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarCancelled: { backgroundColor: c.border },
-    avatarText: {
-      fontSize: typography.body.fontSize,
-      fontWeight: '600',
-      color: c.indigo,
-    },
     content: { flex: 1 },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
     name: {
@@ -90,11 +77,12 @@ export function SubscriptionCard({ subscription, onPress }: SubscriptionCardProp
     <Pressable onPress={onPress} disabled={!onPress}>
       <GlassCard style={[styles.card, isCancelled && styles.cardCancelled]}>
         <View style={styles.row}>
-          <View style={[styles.avatar, isCancelled && styles.avatarCancelled]}>
-            <Text style={[styles.avatarText, isCancelled && styles.textMuted]}>
-              {subscription.providerName.slice(0, 1).toUpperCase()}
-            </Text>
-          </View>
+          <ProviderLogo
+            name={subscription.providerName}
+            slug={subscription.providerSlug}
+            logoUrl={subscription.providerLogoUrl}
+            muted={isCancelled}
+          />
           <View style={styles.content}>
             <View style={styles.nameRow}>
               <Text style={[styles.name, isCancelled && styles.textMuted]}>

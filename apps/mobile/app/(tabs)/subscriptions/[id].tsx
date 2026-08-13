@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import type { CancellationDestinationResponse } from '@cansy/shared-types';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import {
   CancellationSheet,
   type CancellationSheetStep,
@@ -21,6 +22,7 @@ import {
 } from '@/lib/cancellation-flow';
 import { useCancelSubscription } from '@/lib/hooks/use-cancellation';
 import { useCancellationReturn } from '@/lib/hooks/use-cancellation-return';
+import { useSuggestCatalog } from '@/lib/hooks/use-suggest-catalog';
 import {
   useDeleteSubscription,
   useSubscription,
@@ -41,6 +43,7 @@ export default function SubscriptionDetailScreen() {
   const deleteSubscription = useDeleteSubscription();
   const updateSubscription = useUpdateSubscription(subscriptionId);
   const { open, confirm } = useCancelSubscription(subscriptionId);
+  const suggestCatalog = useSuggestCatalog();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [cancelStep, setCancelStep] = useState<CancellationSheetStep>('destination');
   const [cancelData, setCancelData] = useState<CancellationDestinationResponse | null>(null);
@@ -54,6 +57,7 @@ export default function SubscriptionDetailScreen() {
     root: { flex: 1 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     safe: { flex: 1, padding: 20 },
+    hero: { alignItems: 'center', marginBottom: 16 },
     action: { marginTop: 16 },
   }));
 
@@ -75,6 +79,44 @@ export default function SubscriptionDetailScreen() {
   };
 
   const handleBack = () => leaveSubscriptionDetail(origin);
+
+  const handleSuggestCatalog = () => {
+    if (!data || data.providerId) return;
+
+    Alert.alert(
+      t.subscriptions.suggestCatalog,
+      t.subscriptions.suggestCatalogConfirm.replace('{name}', data.providerName),
+      [
+        { text: t.common.cancel, style: 'cancel' },
+        {
+          text: t.subscriptions.suggestCatalog,
+          onPress: () => {
+            void suggestCatalog
+              .mutateAsync({
+                subscriptionId: data.id,
+                providerName: data.providerName,
+                planName: data.planName ?? undefined,
+                amount: data.amount,
+                currency: data.currency,
+                billingCycle: data.billingCycle,
+                notes: data.notes ?? undefined,
+              })
+              .then(() => {
+                Alert.alert('Cansy', t.subscriptions.suggestCatalogSuccess);
+                void refetch();
+              })
+              .catch((error) => {
+                const message =
+                  error instanceof ApiClientError
+                    ? error.message
+                    : 'Öneri gönderilemedi.';
+                Alert.alert('Cansy', message);
+              });
+          },
+        },
+      ],
+    );
+  };
 
   const handleDelete = () => {
     Alert.alert('Cansy', t.subscriptions.deleteConfirm, [
@@ -194,6 +236,7 @@ export default function SubscriptionDetailScreen() {
   }
 
   const isCancelled = data.status === 'cancelled';
+  const canSuggestCatalog = !data.providerId && !data.catalogSuggestionSent && !isCancelled;
 
   const startEditing = () => {
     setAmountInput(String(data.amount));
@@ -229,6 +272,15 @@ export default function SubscriptionDetailScreen() {
       <AtmosphereBackground style={styles.root}>
         <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
           <ScreenHeader onBack={handleBack} />
+          <View style={styles.hero}>
+            <ProviderLogo
+              name={data.providerName}
+              slug={data.providerSlug}
+              logoUrl={data.providerLogoUrl}
+              size={72}
+              muted={isCancelled}
+            />
+          </View>
           <ScreenTitle>
             {isCancelled
               ? `${data.providerName} · ${t.subscriptions.cancelledBadge}`
@@ -268,6 +320,15 @@ export default function SubscriptionDetailScreen() {
             <GhostButton
               label={t.subscriptions.edit}
               onPress={startEditing}
+              style={styles.action}
+            />
+          ) : null}
+
+          {canSuggestCatalog ? (
+            <GhostButton
+              label={t.subscriptions.suggestCatalog}
+              onPress={handleSuggestCatalog}
+              loading={suggestCatalog.isPending}
               style={styles.action}
             />
           ) : null}

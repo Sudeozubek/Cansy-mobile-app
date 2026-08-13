@@ -3,6 +3,7 @@ import { openSubscriptionDetail } from '@/lib/navigation';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CansyScoreRing } from '@/components/CansyScoreRing';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { QueryStateView } from '@/components/QueryStateView';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -55,6 +56,12 @@ export default function ScoreScreen() {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
+    },
+    subscriptionTitleRow: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
     },
     subscriptionName: {
       flex: 1,
@@ -111,7 +118,15 @@ export default function ScoreScreen() {
                       >
                         <GlassCard style={styles.subscriptionCard}>
                           <View style={styles.subscriptionHeader}>
-                            <Text style={styles.subscriptionName}>{item.providerName}</Text>
+                            <View style={styles.subscriptionTitleRow}>
+                              <ProviderLogo
+                                name={item.providerName}
+                                slug={item.providerSlug}
+                                logoUrl={item.providerLogoUrl}
+                                size={40}
+                              />
+                              <Text style={styles.subscriptionName}>{item.providerName}</Text>
+                            </View>
                             <View
                               style={[
                                 styles.badge,

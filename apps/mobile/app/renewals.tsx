@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { QueryStateView } from '@/components/QueryStateView';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -109,6 +110,12 @@ export default function RenewalsScreen() {
                             <View style={styles.timelineLine} />
                           ) : null}
                         </View>
+                        <ProviderLogo
+                          name={item.providerName}
+                          slug={item.providerSlug}
+                          logoUrl={item.providerLogoUrl}
+                          size={44}
+                        />
                         <View style={styles.body}>
                           <Text style={styles.name}>{item.providerName}</Text>
                           <Text style={[styles.meta, { color: urgencyColor(item.daysUntilRenewal, colors) }]}>

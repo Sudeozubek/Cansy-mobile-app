@@ -8,6 +8,7 @@ export interface RenewalsResponse {
 export interface ScoreSubscriptionItem {
   subscriptionId: string;
   providerName: string;
+  providerSlug: string | null;
   providerLogoUrl: string | null;
   score: number;
   band: 'good' | 'review' | 'attention';

@@ -1,6 +1,8 @@
 import type { DashboardResponse, RenewalsResponse, ScoreDetailResponse } from '@cansy/shared-types';
 import {
   annualize,
+  computeMonthlySpendHistory,
+  computePeriodChange,
   getCansyScoreBand,
   getCansyScoreReasons,
   roundMoney,
@@ -16,16 +18,27 @@ import { prisma } from '../../lib/prisma.js';
 
 export class DashboardService {
   async get(userId: string): Promise<DashboardResponse> {
-    const [subscriptions, savingsEvents] = await Promise.all([
+    const [subscriptions, confirmedAgg, potentialAgg] = await Promise.all([
       prisma.subscription.findMany({
         where: { userId },
-        include: { provider: true, plan: true },
+        include: {
+          provider: true,
+          plan: true,
+          cancellationEvents: {
+            where: { result: 'cancelled' },
+            orderBy: { confirmedAt: 'desc' },
+            take: 1,
+          },
+        },
         orderBy: { nextRenewalDate: 'asc' },
       }),
-      prisma.savingsEvent.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: 20,
+      prisma.savingsEvent.aggregate({
+        where: { userId, reason: 'confirmed_cancel' },
+        _sum: { amount: true },
+      }),
+      prisma.savingsEvent.aggregate({
+        where: { userId, reason: 'projected_cancel' },
+        _sum: { amount: true },
       }),
     ]);
 
@@ -57,6 +70,8 @@ export class DashboardService {
       .map((sub) => ({
         subscriptionId: sub.id,
         providerName: sub.providerName,
+        providerSlug: sub.providerSlug,
+        providerLogoUrl: sub.providerLogoUrl,
         amount: sub.amount,
         currency: sub.currency,
         nextRenewalDate: sub.nextRenewalDate,
@@ -67,17 +82,19 @@ export class DashboardService {
       upcomingItems.reduce((sum, item) => sum + item.amount, 0),
     );
 
-    const confirmedSavings = roundMoney(
-      savingsEvents
-        .filter((event) => event.reason === 'confirmed_cancel')
-        .reduce((sum, event) => sum + decimalToNumber(event.amount), 0),
-    );
+    const confirmedSavings = roundMoney(decimalToNumber(confirmedAgg._sum.amount ?? 0));
 
-    const potentialSavings = roundMoney(
-      savingsEvents
-        .filter((event) => event.reason === 'projected_cancel')
-        .reduce((sum, event) => sum + decimalToNumber(event.amount), 0),
+    const potentialSavings = roundMoney(decimalToNumber(potentialAgg._sum.amount ?? 0));
+
+    const monthlySpendHistory = computeMonthlySpendHistory(
+      subscriptions.map((sub) => ({
+        createdAt: sub.createdAt,
+        amount: decimalToNumber(sub.amount),
+        billingCycle: sub.billingCycle,
+        cancelledAt: sub.cancellationEvents[0]?.confirmedAt ?? null,
+      })),
     );
+    const periodChange = computePeriodChange(monthlySpendHistory);
 
     const recentActivity = subscriptions
       .slice()
@@ -93,7 +110,7 @@ export class DashboardService {
     return {
       monthlySpend,
       annualizedSpend,
-      periodChange: 0,
+      periodChange,
       activeCount: active.length,
       cansScore,
       cansScoreBand: getCansyScoreBand(cansScore),
@@ -104,6 +121,7 @@ export class DashboardService {
       },
       confirmedSavings,
       potentialSavings,
+      monthlySpendHistory,
       recentActivity,
     };
   }
@@ -121,6 +139,8 @@ export class DashboardService {
       .map((sub) => ({
         subscriptionId: sub.id,
         providerName: sub.providerName,
+        providerSlug: sub.providerSlug,
+        providerLogoUrl: sub.providerLogoUrl,
         amount: sub.amount,
         currency: sub.currency,
         nextRenewalDate: sub.nextRenewalDate,
@@ -159,6 +179,7 @@ export class DashboardService {
         return {
           subscriptionId: sub.id,
           providerName: publicSub.providerName,
+          providerSlug: publicSub.providerSlug,
           providerLogoUrl: publicSub.providerLogoUrl,
           score,
           band: getCansyScoreBand(score),

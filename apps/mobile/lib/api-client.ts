@@ -25,6 +25,11 @@ export const providersApi = {
     );
   },
   get: (id: string) => authenticatedRequest<ProviderDetail>(`/providers/${id}`),
+  suggestCatalog: (body: Record<string, unknown>) =>
+    authenticatedRequest<import('@cansy/shared-types').CatalogSuggestionResponse>(
+      '/providers/suggestions',
+      { method: 'POST', body },
+    ),
 };
 
 export const subscriptionsApi = {

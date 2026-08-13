@@ -14,6 +14,7 @@
     "lint": "expo lint"
   },
   "dependencies": {
+    "@cansy/config": "*",
     "@cansy/domain": "*",
     "@cansy/shared-types": "*",
     "@cansy/validation": "*",

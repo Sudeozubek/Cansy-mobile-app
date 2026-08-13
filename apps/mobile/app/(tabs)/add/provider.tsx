@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
@@ -37,12 +39,15 @@ export default function ProviderPickerScreen() {
         />
 
         {isLoading ? (
-          <ActivityIndicator color={colors.light.indigo} />
+          <ActivityIndicator color={colors.light.indigo} style={styles.loader} />
         ) : (
           <FlatList
+            style={styles.list}
             data={data ?? []}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator
             renderItem={({ item }) => (
               <Pressable
                 onPress={() =>
@@ -53,12 +58,22 @@ export default function ProviderPickerScreen() {
                 }
               >
                 <GlassCard style={styles.row}>
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{item.name.slice(0, 1)}</Text>
-                  </View>
-                  <View style={styles.meta}>
-                    <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.category}>{item.category}</Text>
+                  <View style={styles.rowInner}>
+                    <ProviderLogo
+                      name={item.name}
+                      slug={item.slug}
+                      logoUrl={item.logoUrl}
+                      size={48}
+                    />
+                    <View style={styles.meta}>
+                      <Text style={styles.name}>{item.name}</Text>
+                      <Text style={styles.category}>{item.category}</Text>
+                    </View>
+                    <Ionicons
+                      name="create-outline"
+                      size={18}
+                      color={colors.light.inkTertiary}
+                    />
                   </View>
                 </GlassCard>
               </Pressable>
@@ -71,7 +86,7 @@ export default function ProviderPickerScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
+  safe: { flex: 1, paddingHorizontal: 20, paddingBottom: 120 },
   search: {
     backgroundColor: colors.light.surfaceSolid,
     borderWidth: 1,
@@ -83,19 +98,12 @@ const styles = StyleSheet.create({
     color: colors.light.ink,
     marginBottom: 16,
   },
-  list: { paddingBottom: 24 },
+  loader: { marginTop: 24 },
+  list: { flex: 1 },
+  listContent: { paddingBottom: 24 },
   row: { marginBottom: 10 },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.light.lavenderSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  avatarText: { fontWeight: '600', color: colors.light.indigo },
-  meta: {},
+  rowInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  meta: { flex: 1 },
   name: { fontSize: typography.body.fontSize, fontWeight: '600', color: colors.light.inkNavy },
   category: { fontSize: typography.caption.fontSize, color: colors.light.inkSecondary, marginTop: 2 },
 });

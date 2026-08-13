@@ -34,7 +34,7 @@ export class SubscriptionsService {
   async list(userId: string) {
     const subscriptions = await prisma.subscription.findMany({
       where: { userId },
-      include: { provider: true, plan: true },
+      include: { provider: true, plan: true, catalogSuggestion: { select: { id: true } } },
       orderBy: { nextRenewalDate: 'asc' },
     });
 
@@ -101,7 +101,7 @@ export class SubscriptionsService {
         notes: input.notes ?? null,
         source: input.source ?? 'manual',
       },
-      include: { provider: true, plan: true },
+      include: { provider: true, plan: true, catalogSuggestion: { select: { id: true } } },
     });
 
     await this.refreshScores(userId);
@@ -166,7 +166,7 @@ export class SubscriptionsService {
   private async findOwned(userId: string, id: string) {
     const subscription = await prisma.subscription.findFirst({
       where: { id, userId },
-      include: { provider: true, plan: true },
+      include: { provider: true, plan: true, catalogSuggestion: { select: { id: true } } },
     });
 
     if (!subscription) {

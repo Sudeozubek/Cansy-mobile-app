@@ -16,3 +16,4 @@ export * from './cancellation.js';
 export * from './reminders.js';
 export * from './import.js';
 export * from './analytics.js';
+export * from './catalog-suggestion.js';

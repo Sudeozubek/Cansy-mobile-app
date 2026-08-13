@@ -5,9 +5,10 @@ import { useAppColorScheme } from '@/lib/use-app-color-scheme';
 
 interface GlassCardProps extends ViewProps {
   children: React.ReactNode;
+  contentPadding?: number;
 }
 
-export function GlassCard({ children, style, ...props }: GlassCardProps) {
+export function GlassCard({ children, style, contentPadding = 16, ...props }: GlassCardProps) {
   const scheme = useAppColorScheme();
   const glassStyle = glass[scheme];
 
@@ -27,7 +28,7 @@ export function GlassCard({ children, style, ...props }: GlassCardProps) {
       {...props}
     >
       <BlurView intensity={scheme === 'dark' ? 28 : 24} tint={scheme}>
-        <View style={[styles.inner, { backgroundColor: glassStyle.backgroundColor }]}>
+        <View style={[styles.inner, { padding: contentPadding, backgroundColor: glassStyle.backgroundColor }]}>
           {children}
         </View>
       </BlurView>
@@ -43,5 +44,5 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 2,
   },
-  inner: { padding: 16 },
+  inner: {},
 });

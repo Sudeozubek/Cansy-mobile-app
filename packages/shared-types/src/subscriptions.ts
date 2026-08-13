@@ -47,6 +47,7 @@ export interface SubscriptionPublic {
   providerId: string | null;
   planId: string | null;
   providerName: string;
+  providerSlug: string | null;
   providerLogoUrl: string | null;
   planName: string | null;
   customName: string | null;
@@ -65,15 +66,30 @@ export interface SubscriptionPublic {
   cansScoreVersion: number | null;
   createdAt: string;
   updatedAt: string;
+  catalogSuggestionSent: boolean;
+}
+
+export interface CatalogSuggestionResponse {
+  id: string;
+  status: 'pending' | 'approved' | 'rejected';
+  providerName: string;
+  createdAt: string;
 }
 
 export interface RenewalItem {
   subscriptionId: string;
   providerName: string;
+  providerSlug: string | null;
+  providerLogoUrl: string | null;
   amount: number;
   currency: string;
   nextRenewalDate: string;
   daysUntilRenewal: number;
+}
+
+export interface MonthlySpendPoint {
+  month: string;
+  amount: number;
 }
 
 export interface DashboardActivityItem {
@@ -98,6 +114,7 @@ export interface DashboardResponse {
   };
   confirmedSavings: number;
   potentialSavings: number;
+  monthlySpendHistory: MonthlySpendPoint[];
   recentActivity: DashboardActivityItem[];
 }
 

@@ -5,7 +5,10 @@ import { openSubscriptionDetail } from '@/lib/navigation';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CansyScoreRing } from '@/components/CansyScoreRing';
+import { MonthlySpendChart } from '@/components/MonthlySpendChart';
+import { ProviderLogo } from '@/components/ProviderLogo';
 import { QueryStateView } from '@/components/QueryStateView';
+import { SavingsSummaryCard } from '@/components/SavingsSummaryCard';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { formatMoney } from '@/lib/format';
@@ -101,7 +104,18 @@ export default function HomeScreen() {
     },
     sectionTitle: { fontSize: typography.h2.fontSize, fontWeight: '600', color: c.inkNavy },
     empty: { color: c.inkSecondary, marginBottom: 16 },
-    upcomingCard: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, gap: 10 },
+    upcomingListCard: { paddingVertical: 4, paddingHorizontal: 8 },
+    upcomingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 14,
+      paddingHorizontal: 4,
+      gap: 12,
+    },
+    upcomingRowDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
     timeline: { width: 12, alignItems: 'center', alignSelf: 'stretch' },
     timelineDot: {
       width: 8,
@@ -120,17 +134,8 @@ export default function HomeScreen() {
       fontWeight: '600',
       color: c.inkNavy,
     },
-    savingsRow: { flexDirection: 'row', gap: 12, marginTop: 20 },
-    savingsCard: { flex: 1 },
-    savingsConfirmed: { backgroundColor: c.successSoft },
-    savingsLabel: { fontSize: typography.caption.fontSize, color: c.inkSecondary },
-    savingsValue: {
-      marginTop: 6,
-      fontSize: typography.h1.fontSize,
-      fontWeight: '600',
-      color: c.inkNavy,
-    },
-    savingsHint: { marginTop: 4, fontSize: typography.caption.fontSize, color: c.inkTertiary },
+    savingsSection: { marginTop: 20 },
+    chartSection: { marginTop: 24 },
   }));
 
   return (
@@ -217,53 +222,62 @@ export default function HomeScreen() {
               {dashboard.upcomingThisWeek.items.length === 0 ? (
                 <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
               ) : (
-                dashboard.upcomingThisWeek.items.map((item, index) => (
-                  <Pressable
-                    key={item.subscriptionId}
-                    onPress={() => openSubscriptionDetail(item.subscriptionId, 'home')}
-                  >
-                    <GlassCard style={styles.upcomingCard}>
-                      <View style={styles.timeline}>
+                <GlassCard style={styles.upcomingListCard}>
+                  {dashboard.upcomingThisWeek.items.map((item, index) => {
+                    const isLast = index === dashboard.upcomingThisWeek.items.length - 1;
+                    return (
+                      <Pressable
+                        key={item.subscriptionId}
+                        onPress={() => openSubscriptionDetail(item.subscriptionId, 'home')}
+                      >
                         <View
-                          style={[
-                            styles.timelineDot,
-                            item.daysUntilRenewal <= 3 && styles.timelineDotUrgent,
-                          ]}
-                        />
-                        {index < dashboard.upcomingThisWeek.items.length - 1 ? (
-                          <View style={styles.timelineLine} />
-                        ) : null}
-                      </View>
-                      <View style={styles.upcomingBody}>
-                        <Text style={styles.upcomingName}>{item.providerName}</Text>
-                        <Text style={styles.upcomingMeta}>
-                          {t.home.renewalIn.replace('{days}', String(item.daysUntilRenewal))}
-                        </Text>
-                      </View>
-                      <Text style={styles.upcomingAmount}>
-                        {formatMoney(item.amount, item.currency)}
-                      </Text>
-                      <Ionicons
-                        name="chevron-forward"
-                        size={16}
-                        color={colors.inkTertiary}
-                      />
-                    </GlassCard>
-                  </Pressable>
-                ))
+                          style={[styles.upcomingRow, !isLast && styles.upcomingRowDivider]}
+                        >
+                          <View style={styles.timeline}>
+                            <View
+                              style={[
+                                styles.timelineDot,
+                                item.daysUntilRenewal <= 3 && styles.timelineDotUrgent,
+                              ]}
+                            />
+                            {!isLast ? <View style={styles.timelineLine} /> : null}
+                          </View>
+                          <ProviderLogo
+                            name={item.providerName}
+                            slug={item.providerSlug}
+                            logoUrl={item.providerLogoUrl}
+                            size={44}
+                          />
+                          <View style={styles.upcomingBody}>
+                            <Text style={styles.upcomingName}>{item.providerName}</Text>
+                            <Text style={styles.upcomingMeta}>
+                              {t.home.renewalIn.replace('{days}', String(item.daysUntilRenewal))}
+                            </Text>
+                          </View>
+                          <Text style={styles.upcomingAmount}>
+                            {formatMoney(item.amount, item.currency)}
+                          </Text>
+                          <Ionicons
+                            name="chevron-forward"
+                            size={16}
+                            color={colors.inkTertiary}
+                          />
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </GlassCard>
               )}
 
-              <View style={styles.savingsRow}>
-                <GlassCard style={[styles.savingsCard, styles.savingsConfirmed]}>
-                  <Text style={styles.savingsLabel}>{t.savings.confirmed}</Text>
-                  <Text style={styles.savingsValue}>{formatMoney(dashboard.confirmedSavings)}</Text>
-                  <Text style={styles.savingsHint}>{t.savings.confirmedHint}</Text>
-                </GlassCard>
-                <GlassCard style={styles.savingsCard}>
-                  <Text style={styles.savingsLabel}>{t.savings.potential}</Text>
-                  <Text style={styles.savingsValue}>{formatMoney(dashboard.potentialSavings)}</Text>
-                  <Text style={styles.savingsHint}>{t.savings.potentialHint}</Text>
-                </GlassCard>
+              <View style={styles.savingsSection}>
+                <SavingsSummaryCard
+                  confirmedAmount={dashboard.confirmedSavings}
+                  potentialAmount={dashboard.potentialSavings}
+                />
+              </View>
+
+              <View style={styles.chartSection}>
+                <MonthlySpendChart points={dashboard.monthlySpendHistory} />
               </View>
               </>
             )}

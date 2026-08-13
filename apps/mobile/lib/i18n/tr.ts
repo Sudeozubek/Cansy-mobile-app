@@ -63,6 +63,7 @@ export const tr = {
     attentionBanner: 'abonelik gözden geçirilmeyi bekliyor',
     periodChange: 'geçen aya göre',
     viewAllRenewals: 'Tümünü gör',
+    monthlySpendChart: 'Aylık abonelik harcaman',
   },
   renewals: {
     title: 'Yenilemeler',
@@ -108,11 +109,16 @@ export const tr = {
     saveChanges: 'Değişiklikleri kaydet',
     amountLabel: 'Tutar',
     renewalLabel: 'Sonraki yenileme (YYYY-AA-GG)',
+    suggestCatalog: 'Kataloga öner',
+    suggestCatalogConfirm:
+      '“{name}” servisini kataloga önermek istiyor musun? İncelendikten sonra eklenebilir.',
+    suggestCatalogSuccess: 'Önerin alındı. İncelendikten sonra kataloga eklenebilir.',
+    suggestCatalogAlready: 'Bu abonelik için zaten öneri gönderdin.',
   },
   savings: {
     confirmed: 'Kurtardın',
     potential: 'Potansiyel',
-    confirmedHint: 'İptal ettiğin aboneliklerin dönemlik ödeme tutarı',
+    confirmedHint: 'Bu ay onaylandı',
     potentialHint: 'İncelemeye hazır',
     empty: 'Henüz tasarruf kaydı yok.',
   },
@@ -159,6 +165,11 @@ export const tr = {
     importHint: 'PDF veya ekran görüntüsünden içe aktar',
     searchPlaceholder: 'Netflix, Spotify…',
     pickPlan: 'Plan seç',
+    startDateLabel: 'Başlangıç tarihi (YYYY-AA-GG)',
+    datesSectionTitle: 'Tarihler',
+    datesHint:
+      'Bugün başlamadıysan tarihleri buradan düzenleyebilirsin. Sonra da abonelik detayından değiştirebilirsin.',
+    datesInvalid: 'Tarihleri YYYY-AA-GG formatında gir.',
     save: 'Aboneliği kaydet',
     saving: 'Kaydediliyor…',
   },

@@ -8,6 +8,12 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+enum CatalogSuggestionStatus {
+  pending
+  approved
+  rejected
+}
+
 enum ThemePreference {
   system
   light
@@ -107,6 +113,7 @@ model User {
   loginEvents       UserLoginEvent[]
   sessions          UserSession[]
   analyticsEvents   AnalyticsEvent[]
+  catalogSuggestions ProviderCatalogSuggestion[]
 }
 
 model RefreshToken {
@@ -184,6 +191,7 @@ model Subscription {
   notifications      Notification[]
   cancellationEvents CancellationEvent[]
   savingsEvents      SavingsEvent[]
+  catalogSuggestion  ProviderCatalogSuggestion?
 
   @@index([userId])
   @@index([userId, nextRenewalDate])
@@ -346,4 +354,25 @@ model AnalyticsEvent {
 
   @@index([userId, occurredAt])
   @@index([event, occurredAt])
+}
+
+model ProviderCatalogSuggestion {
+  id             String                  @id @default(cuid())
+  userId         String
+  subscriptionId String                  @unique
+  providerName   String
+  planName       String?
+  amount         Decimal                 @db.Decimal(12, 2)
+  currency       String                  @default("TRY")
+  billingCycle   BillingCycle            @default(monthly)
+  websiteUrl     String?
+  notes          String?
+  status         CatalogSuggestionStatus @default(pending)
+  createdAt      DateTime                @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
 }

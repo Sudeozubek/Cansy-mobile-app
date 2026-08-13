@@ -66,6 +66,7 @@ export function toPlanPublic(plan: SubscriptionPlan): PlanPublic {
 type SubscriptionWithRelations = Subscription & {
   provider: SubscriptionProvider | null;
   plan: SubscriptionPlan | null;
+  catalogSuggestion?: { id: string } | null;
 };
 
 export function toSubscriptionPublic(subscription: SubscriptionWithRelations): SubscriptionPublic {
@@ -78,6 +79,7 @@ export function toSubscriptionPublic(subscription: SubscriptionWithRelations): S
     providerId: subscription.providerId,
     planId: subscription.planId,
     providerName,
+    providerSlug: subscription.provider?.slug ?? null,
     providerLogoUrl: subscription.provider?.logoUrl ?? null,
     planName: subscription.plan?.name ?? null,
     customName: subscription.customName,
@@ -96,6 +98,7 @@ export function toSubscriptionPublic(subscription: SubscriptionWithRelations): S
     cansScoreVersion: subscription.cansScoreVersion,
     createdAt: subscription.createdAt.toISOString(),
     updatedAt: subscription.updatedAt.toISOString(),
+    catalogSuggestionSent: subscription.catalogSuggestion != null,
   };
 }
 

@@ -36,3 +36,10 @@ export {
   type PasswordStrengthLevel,
   type PasswordStrengthResult,
 } from './password.js';
+
+export {
+  computeMonthlySpendHistory,
+  computePeriodChange,
+  type MonthlySpendPoint,
+  type SubscriptionSpendSnapshot,
+} from './spending-history.js';

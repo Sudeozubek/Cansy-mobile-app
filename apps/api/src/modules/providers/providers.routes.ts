@@ -1,4 +1,4 @@
-import { listProvidersQuerySchema } from '@cansy/validation';
+import { createCatalogSuggestionBodySchema, listProvidersQuerySchema } from '@cansy/validation';
 import type { FastifyInstance } from 'fastify';
 import { authenticate } from '../../middleware/authenticate.js';
 import { ProvidersService } from './providers.service.js';
@@ -19,5 +19,10 @@ export async function registerProviderRoutes(app: FastifyInstance): Promise<void
   app.get('/providers/:id/plans', { preHandler: authenticate }, async (request) => {
     const { id } = request.params as { id: string };
     return service.listPlans(id);
+  });
+
+  app.post('/providers/suggestions', { preHandler: authenticate }, async (request) => {
+    const body = createCatalogSuggestionBodySchema.parse(request.body);
+    return service.suggestCatalog(request.user.sub, body);
   });
 }
