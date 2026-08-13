@@ -11,6 +11,7 @@ import {
   REFRESH_TOKEN_KEY,
   restoreAuthSession,
 } from '@/lib/auth-session';
+import { syncPushTokenWithApi } from '@/lib/push-notifications';
 
 interface AuthState {
   user: UserPublic | null;
@@ -126,6 +127,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: result.tokens.accessToken,
       refreshToken: result.tokens.refreshToken,
     });
+    void syncPushTokenWithApi();
   },
 
   register: async (email, password, displayName) => {
@@ -136,6 +138,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: result.tokens.accessToken,
       refreshToken: result.tokens.refreshToken,
     });
+    void syncPushTokenWithApi();
   },
 
   logout: async () => {

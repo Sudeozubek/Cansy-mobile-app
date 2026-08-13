@@ -1,6 +1,7 @@
 import type { CreateSubscriptionBody, UpdateSubscriptionBody } from '@cansy/validation';
 import { toMonthlyAmount } from '@cansy/domain';
 import type { CancellationMethod, Subscription } from '@prisma/client';
+import { loadApiEnv } from '@cansy/config';
 import { AppError } from '../../lib/errors.js';
 import {
   CANSY_SCORE_VERSION,
@@ -9,6 +10,21 @@ import {
   toSubscriptionPublic,
 } from '../../lib/mappers.js';
 import { prisma } from '../../lib/prisma.js';
+import { getReminderService } from '../reminders/reminder.service.js';
+
+function scheduleReminderSync(subscriptionId: string): void {
+  const env = loadApiEnv();
+  void getReminderService(env.DATABASE_URL)
+    .syncForSubscription(subscriptionId)
+    .catch(() => undefined);
+}
+
+function cancelReminders(subscriptionId: string): void {
+  const env = loadApiEnv();
+  void getReminderService(env.DATABASE_URL)
+    .cancelForSubscription(subscriptionId)
+    .catch(() => undefined);
+}
 
 function parseDateInput(value: string): Date {
   return new Date(value.includes('T') ? value : `${value}T12:00:00.000Z`);
@@ -91,6 +107,7 @@ export class SubscriptionsService {
     await this.refreshScores(userId);
 
     const updated = await this.findOwned(userId, subscription.id);
+    scheduleReminderSync(subscription.id);
     return toSubscriptionPublic(updated);
   }
 
@@ -114,11 +131,13 @@ export class SubscriptionsService {
 
     await this.refreshScores(userId);
     const updated = await this.findOwned(userId, id);
+    scheduleReminderSync(id);
     return toSubscriptionPublic(updated);
   }
 
   async delete(userId: string, id: string): Promise<void> {
     await this.findOwned(userId, id);
+    cancelReminders(id);
     await prisma.subscription.delete({ where: { id } });
     await this.refreshScores(userId);
   }

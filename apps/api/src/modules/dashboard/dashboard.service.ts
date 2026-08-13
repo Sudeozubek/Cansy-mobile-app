@@ -53,6 +53,10 @@ export class DashboardService {
         daysUntilRenewal: sub.daysUntilRenewal,
       }));
 
+    const upcomingTotal = roundMoney(
+      upcomingItems.reduce((sum, item) => sum + item.amount, 0),
+    );
+
     const confirmedSavings = roundMoney(
       savingsEvents
         .filter((event) => event.reason === 'confirmed_cancel')
@@ -85,7 +89,7 @@ export class DashboardService {
       cansScoreBand: getCansyScoreBand(cansScore),
       attentionCount,
       upcomingThisWeek: {
-        total: upcomingItems.length,
+        total: upcomingTotal,
         items: upcomingItems,
       },
       confirmedSavings,

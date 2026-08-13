@@ -92,6 +92,7 @@ export interface DashboardResponse {
   cansScoreBand: 'good' | 'review' | 'attention';
   attentionCount: number;
   upcomingThisWeek: {
+    /** Total amount due this week (TRY or user currency mix — MVP sums raw amounts). */
     total: number;
     items: RenewalItem[];
   };

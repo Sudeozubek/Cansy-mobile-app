@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  addNotificationResponseListener,
+  syncPushTokenWithApi,
+} from '@/lib/push-notifications';
 import { colors } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
 
@@ -33,7 +37,17 @@ export default function RootLayout() {
   useEffect(() => {
     if (!isHydrated) return;
     void SplashScreen.hideAsync();
+    if (useAuthStore.getState().accessToken) {
+      void syncPushTokenWithApi();
+    }
   }, [isHydrated]);
+
+  useEffect(() => {
+    const subscription = addNotificationResponseListener((subscriptionId) => {
+      router.push(`/(tabs)/subscriptions/${subscriptionId}`);
+    });
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {

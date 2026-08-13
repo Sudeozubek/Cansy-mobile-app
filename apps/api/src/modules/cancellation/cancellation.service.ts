@@ -1,8 +1,10 @@
 import { calculateConfirmedSavings, resolveCancellationDestination } from '@cansy/domain';
 import type { CancelConfirmBody } from '@cansy/validation';
+import { loadApiEnv } from '@cansy/config';
 import { AppError } from '../../lib/errors.js';
 import { decimalToNumber, toSubscriptionPublic } from '../../lib/mappers.js';
 import { prisma } from '../../lib/prisma.js';
+import { getReminderService } from '../reminders/reminder.service.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 
 export class CancellationService {
@@ -98,6 +100,9 @@ export class CancellationService {
 
       const refreshService = new SubscriptionsService();
       await refreshService.refreshScores(userId);
+
+      const env = loadApiEnv();
+      await getReminderService(env.DATABASE_URL).cancelForSubscription(subscriptionId);
     }
 
     const updated = await prisma.subscription.findFirst({
