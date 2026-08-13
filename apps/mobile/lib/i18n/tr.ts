@@ -8,6 +8,8 @@ export const tr = {
     save: 'Kaydet',
     cancel: 'Vazgeç',
     loading: 'Yükleniyor…',
+    loadError: 'Veriler yüklenemedi. Bağlantını kontrol edip tekrar dene.',
+    retry: 'Tekrar dene',
   },
   auth: {
     loginTab: 'Giriş Yap',
@@ -60,6 +62,21 @@ export const tr = {
     notifications: 'Bildirimler',
     attentionBanner: 'abonelik gözden geçirilmeyi bekliyor',
     periodChange: 'geçen aya göre',
+    viewAllRenewals: 'Tümünü gör',
+  },
+  renewals: {
+    title: 'Yenilemeler',
+    subtitle: 'Aktif aboneliklerinin yenileme takvimi',
+    summary: 'Yaklaşan toplam ödeme: {amount}',
+    empty: 'Yaklaşan yenileme yok.',
+  },
+  score: {
+    title: 'Cansy Score',
+    subtitle: 'Abonelik portföyünün genel sağlığı',
+    howItWorks:
+      'Skor; harcama payı, yenileme yakınlığı ve fiyat değişimlerine göre hesaplanır. Kullanım verisi kullanılmaz.',
+    empty: 'Henüz aktif abonelik yok.',
+    bySubscription: 'Abonelik bazında',
   },
   subscriptions: {
     empty: 'Henüz abonelik yok.',
@@ -104,6 +121,9 @@ export const tr = {
     daysBefore: '{days} gün önce',
     appearance: 'Görünüm',
     systemTheme: 'Sistem',
+    themeSystem: 'Sistem',
+    themeLight: 'Açık',
+    themeDark: 'Koyu',
     account: 'Hesap',
     deleteAccount: 'Hesabı sil',
     deleteAccountHint:

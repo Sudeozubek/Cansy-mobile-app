@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { QueryStateView } from '@/components/QueryStateView';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { Button, GhostButton } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -18,9 +17,11 @@ import { deleteAccount } from '@/lib/account-api';
 import { ApiClientError } from '@/lib/api-client';
 import { appVersion } from '@/lib/config';
 import { useReminderSettings, useUpdateReminderSettings } from '@/lib/hooks/use-reminder-settings';
-import { getUserFullName } from '@cansy/shared-types';
-import { colors, typography } from '@/lib/theme';
+import { getUserFullName, THEME_PREFERENCES, type ThemePreference } from '@cansy/shared-types';
+import { typography } from '@/lib/theme';
+import { useUpdateThemePreference } from '@/lib/hooks/use-theme-preference';
 import { t } from '@/lib/i18n';
+import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 import { useAuthStore } from '@/store/auth-store';
 
 function formatMemberSince(isoDate: string): string {
@@ -30,14 +31,90 @@ function formatMemberSince(isoDate: string): string {
   });
 }
 
+function themeLabel(preference: ThemePreference): string {
+  switch (preference) {
+    case 'system':
+      return t.settings.themeSystem;
+    case 'light':
+      return t.settings.themeLight;
+    case 'dark':
+      return t.settings.themeDark;
+  }
+}
+
 export default function SettingsScreen() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const { data: reminderSettings, isLoading } = useReminderSettings();
+  const { data: reminderSettings, isPending: remindersPending, isError: remindersError, refetch: refetchReminders } = useReminderSettings();
   const updateReminders = useUpdateReminderSettings();
+  const updateTheme = useUpdateThemePreference();
   const [showDelete, setShowDelete] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const { colors } = useTheme();
+  const bottomInset = useBottomTabInset();
+  const styles = useThemedStyles((c) => ({
+    safe: { flex: 1, padding: 20 },
+    profileCard: { marginBottom: 24 },
+    profileName: { fontSize: typography.h2.fontSize, fontWeight: '600', color: c.inkNavy },
+    profileEmail: { marginTop: 4, fontSize: typography.body.fontSize, color: c.inkSecondary },
+    profileMeta: { marginTop: 8, fontSize: typography.caption.fontSize, color: c.inkTertiary },
+    sectionLabel: {
+      fontSize: typography.label.fontSize,
+      letterSpacing: typography.label.letterSpacing,
+      textTransform: 'uppercase',
+      color: c.inkTertiary,
+      marginBottom: 8,
+    },
+    reminderCard: { marginBottom: 24 },
+    reminderHint: {
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+      marginBottom: 12,
+    },
+    optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    optionChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 20,
+      backgroundColor: c.surfaceSolid,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    optionChipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
+    optionText: { fontSize: typography.caption.fontSize, color: c.inkNavy, fontWeight: '500' },
+    optionTextSelected: { color: '#FFFFFF' },
+    dangerCard: {
+      marginBottom: 24,
+      borderColor: 'rgba(239,68,68,0.2)',
+      backgroundColor: c.dangerSoft,
+    },
+    dangerTitle: { fontSize: typography.body.fontSize, fontWeight: '600', color: c.danger },
+    dangerHint: {
+      marginTop: 6,
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+      lineHeight: 18,
+    },
+    deleteForm: { marginBottom: 24, gap: 12 },
+    inputLabel: { fontSize: typography.caption.fontSize, fontWeight: '600', color: c.inkNavy },
+    input: {
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: typography.body.fontSize,
+      color: c.ink,
+      backgroundColor: c.surfaceSolid,
+    },
+    version: {
+      marginTop: 'auto',
+      textAlign: 'center',
+      fontSize: typography.caption.fontSize,
+      color: c.inkTertiary,
+    },
+  }));
 
   const handleLogout = async () => {
     await logout();
@@ -80,7 +157,7 @@ export default function SettingsScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
         <ScreenTitle subtitle={user?.email}>{t.tabs.settings}</ScreenTitle>
 
         <GlassCard style={styles.profileCard}>
@@ -96,33 +173,54 @@ export default function SettingsScreen() {
         <Text style={styles.sectionLabel}>{t.settings.reminders}</Text>
         <GlassCard style={styles.reminderCard}>
           <Text style={styles.reminderHint}>{t.settings.remindersHint}</Text>
-          {isLoading || !reminderSettings ? (
-            <ActivityIndicator color={colors.light.indigo} style={{ marginTop: 12 }} />
-          ) : (
-            <View style={styles.optionRow}>
-              {reminderSettings.options.map((days: number) => {
-                const selected = reminderSettings.defaultReminderDaysBefore === days;
-                return (
-                  <Pressable
-                    key={days}
-                    style={[styles.optionChip, selected && styles.optionChipSelected]}
-                    onPress={() => updateReminders.mutate(days)}
-                    disabled={updateReminders.isPending}
-                  >
-                    <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                      {t.settings.daysBefore.replace('{days}', String(days))}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
+          <QueryStateView
+            isPending={remindersPending}
+            isError={remindersError}
+            data={reminderSettings}
+            onRetry={() => void refetchReminders()}
+          >
+            {(settings) => (
+              <View style={styles.optionRow}>
+                {settings.options.map((days: number) => {
+                  const selected = settings.defaultReminderDaysBefore === days;
+                  return (
+                    <Pressable
+                      key={days}
+                      style={[styles.optionChip, selected && styles.optionChipSelected]}
+                      onPress={() => updateReminders.mutate(days)}
+                      disabled={updateReminders.isPending}
+                    >
+                      <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
+                        {t.settings.daysBefore.replace('{days}', String(days))}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </QueryStateView>
         </GlassCard>
 
-        <View style={styles.section}>
-          <Text style={styles.rowLabel}>{t.settings.appearance}</Text>
-          <Text style={styles.rowValue}>{t.settings.systemTheme}</Text>
-        </View>
+        <Text style={styles.sectionLabel}>{t.settings.appearance}</Text>
+        <GlassCard style={styles.reminderCard}>
+          <View style={styles.optionRow}>
+            {THEME_PREFERENCES.map((preference) => {
+              const selected = (user?.themePreference ?? 'system') === preference;
+              return (
+                <Pressable
+                  key={preference}
+                  style={[styles.optionChip, selected && styles.optionChipSelected]}
+                  onPress={() => updateTheme.mutate(preference)}
+                  disabled={updateTheme.isPending}
+                >
+                  <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
+                    {themeLabel(preference)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </GlassCard>
 
         <Text style={styles.sectionLabel}>{t.settings.account}</Text>
         {!showDelete ? (
@@ -143,7 +241,7 @@ export default function SettingsScreen() {
               secureTextEntry
               autoCapitalize="none"
               style={styles.input}
-              placeholderTextColor={colors.light.inkTertiary}
+              placeholderTextColor={colors.inkTertiary}
             />
             <Button
               label={t.settings.deleteAccountAction}
@@ -162,103 +260,3 @@ export default function SettingsScreen() {
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
-  profileCard: { marginBottom: 24 },
-  profileName: {
-    fontSize: typography.h2.fontSize,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-  },
-  profileEmail: {
-    marginTop: 4,
-    fontSize: typography.body.fontSize,
-    color: colors.light.inkSecondary,
-  },
-  profileMeta: {
-    marginTop: 8,
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkTertiary,
-  },
-  sectionLabel: {
-    fontSize: typography.label.fontSize,
-    letterSpacing: typography.label.letterSpacing,
-    textTransform: 'uppercase',
-    color: colors.light.inkTertiary,
-    marginBottom: 8,
-  },
-  reminderCard: { marginBottom: 24 },
-  reminderHint: {
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-    marginBottom: 12,
-  },
-  optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  optionChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.light.surfaceSolid,
-    borderWidth: 1,
-    borderColor: colors.light.border,
-  },
-  optionChipSelected: {
-    backgroundColor: colors.light.indigo,
-    borderColor: colors.light.indigo,
-  },
-  optionText: {
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkNavy,
-    fontWeight: '500',
-  },
-  optionTextSelected: { color: '#FFFFFF' },
-  section: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.light.border,
-    marginBottom: 24,
-  },
-  rowLabel: { fontSize: typography.body.fontSize, color: colors.light.inkNavy },
-  rowValue: { fontSize: typography.body.fontSize, color: colors.light.inkSecondary },
-  dangerCard: {
-    marginBottom: 24,
-    borderColor: 'rgba(239,68,68,0.2)',
-    backgroundColor: colors.light.dangerSoft,
-  },
-  dangerTitle: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '600',
-    color: colors.light.danger,
-  },
-  dangerHint: {
-    marginTop: 6,
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-    lineHeight: 18,
-  },
-  deleteForm: { marginBottom: 24, gap: 12 },
-  inputLabel: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.light.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: typography.body.fontSize,
-    color: colors.light.inkNavy,
-    backgroundColor: colors.light.surfaceSolid,
-  },
-  version: {
-    marginTop: 'auto',
-    textAlign: 'center',
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkTertiary,
-  },
-});

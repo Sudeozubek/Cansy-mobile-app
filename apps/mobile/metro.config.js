@@ -14,4 +14,11 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, 'node_modules'),
 ];
 
+// Workspace packages — always use monorepo build output (avoids stale Metro cache)
+config.resolver.extraNodeModules = {
+  '@cansy/domain': path.resolve(monorepoRoot, 'packages/domain'),
+  '@cansy/shared-types': path.resolve(monorepoRoot, 'packages/shared-types'),
+  '@cansy/validation': path.resolve(monorepoRoot, 'packages/validation'),
+};
+
 module.exports = config;

@@ -5,6 +5,7 @@ export {
   daysUntil,
   getCansyScoreBand,
   getCansyScoreLabel,
+  getCansyScoreReasons,
   getCountdownUrgency,
   roundMoney,
   toMonthlyAmount,

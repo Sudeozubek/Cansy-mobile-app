@@ -5,6 +5,8 @@ import type {
   PlanPublic,
   ProviderDetail,
   ProviderPublic,
+  RenewalsResponse,
+  ScoreDetailResponse,
   SubscriptionPublic,
 } from '@cansy/shared-types';
 import { authenticatedRequest } from '@/lib/authenticated-request';
@@ -38,6 +40,8 @@ export const subscriptionsApi = {
 
 export const dashboardApi = {
   get: () => authenticatedRequest<DashboardResponse>('/dashboard'),
+  getRenewals: () => authenticatedRequest<RenewalsResponse>('/dashboard/renewals'),
+  getScore: () => authenticatedRequest<ScoreDetailResponse>('/dashboard/score'),
 };
 
 export const cancellationApi = {
@@ -56,4 +60,11 @@ export const cancellationApi = {
     ),
 };
 
-export type { PlanPublic, ProviderPublic, SubscriptionPublic, DashboardResponse };
+export type {
+  PlanPublic,
+  ProviderPublic,
+  SubscriptionPublic,
+  DashboardResponse,
+  RenewalsResponse,
+  ScoreDetailResponse,
+};

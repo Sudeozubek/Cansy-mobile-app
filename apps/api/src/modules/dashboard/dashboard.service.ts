@@ -1,8 +1,18 @@
-import type { DashboardResponse } from '@cansy/shared-types';
-import { annualize, getCansyScoreBand, roundMoney, toMonthlyAmount } from '@cansy/domain';
-import { decimalToNumber, toSubscriptionPublic } from '../../lib/mappers.js';
+import type { DashboardResponse, RenewalsResponse, ScoreDetailResponse } from '@cansy/shared-types';
+import {
+  annualize,
+  getCansyScoreBand,
+  getCansyScoreReasons,
+  roundMoney,
+  toMonthlyAmount,
+} from '@cansy/domain';
+import {
+  CANSY_SCORE_VERSION,
+  computeSubscriptionScore,
+  decimalToNumber,
+  toSubscriptionPublic,
+} from '../../lib/mappers.js';
 import { prisma } from '../../lib/prisma.js';
-import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 
 export class DashboardService {
   async get(userId: string): Promise<DashboardResponse> {
@@ -95,6 +105,78 @@ export class DashboardService {
       confirmedSavings,
       potentialSavings,
       recentActivity,
+    };
+  }
+
+  async getRenewals(userId: string): Promise<RenewalsResponse> {
+    const subscriptions = await prisma.subscription.findMany({
+      where: { userId, status: 'active' },
+      include: { provider: true, plan: true },
+      orderBy: { nextRenewalDate: 'asc' },
+    });
+
+    const items = subscriptions
+      .map(toSubscriptionPublic)
+      .filter((sub) => sub.daysUntilRenewal >= 0)
+      .map((sub) => ({
+        subscriptionId: sub.id,
+        providerName: sub.providerName,
+        amount: sub.amount,
+        currency: sub.currency,
+        nextRenewalDate: sub.nextRenewalDate,
+        daysUntilRenewal: sub.daysUntilRenewal,
+      }));
+
+    return {
+      totalUpcomingAmount: roundMoney(items.reduce((sum, item) => sum + item.amount, 0)),
+      items,
+    };
+  }
+
+  async getScore(userId: string): Promise<ScoreDetailResponse> {
+    const subscriptions = await prisma.subscription.findMany({
+      where: { userId, status: 'active' },
+      include: { provider: true, plan: true },
+      orderBy: { nextRenewalDate: 'asc' },
+    });
+
+    const portfolioMonthlyTotal = subscriptions.reduce(
+      (sum, sub) => sum + toMonthlyAmount(decimalToNumber(sub.amount), sub.billingCycle),
+      0,
+    );
+
+    const scoreItems = subscriptions
+      .map((sub) => {
+        const publicSub = toSubscriptionPublic(sub);
+        const scoreInput = {
+          amount: decimalToNumber(sub.amount),
+          cycle: sub.billingCycle,
+          portfolioMonthlyTotal,
+          daysUntilRenewal: publicSub.daysUntilRenewal,
+        };
+        const score = sub.cansScore ?? computeSubscriptionScore(sub, portfolioMonthlyTotal);
+
+        return {
+          subscriptionId: sub.id,
+          providerName: publicSub.providerName,
+          providerLogoUrl: publicSub.providerLogoUrl,
+          score,
+          band: getCansyScoreBand(score),
+          reasons: getCansyScoreReasons(scoreInput),
+        };
+      })
+      .sort((a, b) => a.score - b.score);
+
+    const avgScore =
+      scoreItems.length > 0
+        ? Math.round(scoreItems.reduce((sum, item) => sum + item.score, 0) / scoreItems.length)
+        : 100;
+
+    return {
+      score: avgScore,
+      band: getCansyScoreBand(avgScore),
+      version: CANSY_SCORE_VERSION,
+      subscriptions: scoreItems,
     };
   }
 }

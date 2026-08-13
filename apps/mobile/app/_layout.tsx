@@ -10,7 +10,9 @@ import {
   addNotificationResponseListener,
   syncPushTokenWithApi,
 } from '@/lib/push-notifications';
-import { colors } from '@/lib/theme';
+import { openSubscriptionDetail } from '@/lib/navigation';
+import { useAppColorScheme } from '@/lib/use-app-color-scheme';
+import { ThemeProvider } from '@/lib/theme-context';
 import { useAuthStore } from '@/store/auth-store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -29,6 +31,7 @@ const queryClient = new QueryClient({
 export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
   const isHydrated = useAuthStore((s) => s.isHydrated);
+  const colorScheme = useAppColorScheme();
 
   useEffect(() => {
     void hydrate();
@@ -44,7 +47,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     const subscription = addNotificationResponseListener((subscriptionId) => {
-      router.push(`/(tabs)/subscriptions/${subscriptionId}`);
+      openSubscriptionDetail(subscriptionId, 'notification');
     });
     return () => subscription.remove();
   }, []);
@@ -62,8 +65,10 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+          <ThemeProvider>
+            <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+            <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+          </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -71,5 +76,5 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.light.bg },
+  root: { flex: 1 },
 });

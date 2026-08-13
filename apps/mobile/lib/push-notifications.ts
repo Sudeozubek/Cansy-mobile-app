@@ -2,7 +2,6 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { apiRequest } from '@/lib/api-request';
-import { useAuthStore } from '@/store/auth-store';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -41,6 +40,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
 }
 
 export async function syncPushTokenWithApi(): Promise<void> {
+  const { useAuthStore } = await import('@/store/auth-store');
   const accessToken = useAuthStore.getState().accessToken;
   if (!accessToken) return;
 

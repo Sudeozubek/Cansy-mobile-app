@@ -30,11 +30,29 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     headers.Authorization = `Bearer ${options.accessToken}`;
   }
 
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new ApiClientError(0, {
+        error: { code: 'INTERNAL_ERROR', message: 'Sunucu yanıt vermedi. Tekrar dene.' },
+      });
+    }
+    throw new ApiClientError(0, {
+      error: { code: 'INTERNAL_ERROR', message: 'Bağlantı kurulamadı. API çalışıyor mu?' },
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
 
   if (response.status === 204) {
     return undefined as T;

@@ -1,25 +1,26 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, typography } from '@/lib/theme';
+import { typography } from '@/lib/theme';
+import { useThemedStyles } from '@/lib/use-theme';
 
 interface SectionLabelProps {
   children: string;
 }
 
 export function SectionLabel({ children }: SectionLabelProps) {
+  const styles = useThemedStyles((c) => ({
+    label: {
+      fontSize: typography.label.fontSize,
+      lineHeight: typography.label.lineHeight,
+      letterSpacing: typography.label.letterSpacing,
+      fontWeight: '600',
+      color: c.inkTertiary,
+      textTransform: 'uppercase',
+      marginBottom: 8,
+    },
+  }));
+
   return <Text style={styles.label}>{children}</Text>;
 }
-
-const styles = StyleSheet.create({
-  label: {
-    fontSize: typography.label.fontSize,
-    lineHeight: typography.label.lineHeight,
-    letterSpacing: typography.label.letterSpacing,
-    fontWeight: '600',
-    color: colors.light.inkTertiary,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-});
 
 interface ScreenTitleProps {
   children: string;
@@ -27,25 +28,25 @@ interface ScreenTitleProps {
 }
 
 export function ScreenTitle({ children, subtitle }: ScreenTitleProps) {
+  const styles = useThemedStyles((c) => ({
+    title: {
+      fontSize: typography.h1.fontSize,
+      lineHeight: typography.h1.lineHeight,
+      fontWeight: '600',
+      color: c.inkNavy,
+      letterSpacing: typography.h1.letterSpacing,
+    },
+    subtitle: {
+      marginTop: 6,
+      fontSize: typography.body.fontSize,
+      color: c.inkSecondary,
+    },
+  }));
+
   return (
     <View style={{ marginBottom: 20 }}>
-      <Text style={titleStyles.title}>{children}</Text>
-      {subtitle ? <Text style={titleStyles.subtitle}>{subtitle}</Text> : null}
+      <Text style={styles.title}>{children}</Text>
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
 }
-
-const titleStyles = StyleSheet.create({
-  title: {
-    fontSize: typography.h1.fontSize,
-    lineHeight: typography.h1.lineHeight,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-    letterSpacing: typography.h1.letterSpacing,
-  },
-  subtitle: {
-    marginTop: 6,
-    fontSize: typography.body.fontSize,
-    color: colors.light.inkSecondary,
-  },
-});

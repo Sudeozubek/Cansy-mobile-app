@@ -1,23 +1,23 @@
 import { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { openSubscriptionDetail } from '@/lib/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import type { SubscriptionPublic } from '@cansy/shared-types';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
+import { QueryStateView } from '@/components/QueryStateView';
 import { SubscriptionCard } from '@/components/SubscriptionCard';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { useSubscriptions } from '@/lib/hooks/use-subscriptions';
-import { colors, typography } from '@/lib/theme';
+import { typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 type SubscriptionFilter = 'all' | 'active' | 'upcoming' | 'cancelled';
 
@@ -54,9 +54,54 @@ function matchesFilter(item: SubscriptionPublic, filter: SubscriptionFilter): bo
 }
 
 export default function SubscriptionsScreen() {
-  const { data, isLoading } = useSubscriptions();
+  const { data, isPending, isError, refetch } = useSubscriptions();
   const [filter, setFilter] = useState<SubscriptionFilter>('all');
   const [query, setQuery] = useState('');
+  const { colors } = useTheme();
+  const bottomInset = useBottomTabInset();
+  const styles = useThemedStyles((c) => ({
+    safe: { flex: 1, padding: 20 },
+    searchWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderRadius: 16,
+      backgroundColor: c.surfaceSolid,
+      borderWidth: 1,
+      borderColor: c.borderGlass,
+      marginBottom: 14,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: typography.body.fontSize,
+      color: c.inkNavy,
+      padding: 0,
+    },
+    filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+    filterChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 20,
+      backgroundColor: c.surfaceSolid,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    filterChipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
+    filterText: { fontSize: typography.caption.fontSize, fontWeight: '500', color: c.inkNavy },
+    filterTextSelected: { color: '#FFFFFF' },
+    sectionLabel: {
+      fontSize: typography.label.fontSize,
+      letterSpacing: typography.label.letterSpacing,
+      textTransform: 'uppercase',
+      color: c.inkTertiary,
+      marginBottom: 10,
+    },
+    list: { paddingBottom: 24 },
+    placeholder: { color: c.ink, fontWeight: '500' },
+    hint: { color: c.inkSecondary, marginTop: 8 },
+  }));
 
   const filtered = useMemo(() => {
     if (!data) return [];
@@ -70,16 +115,16 @@ export default function SubscriptionsScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
         <ScreenTitle>{t.tabs.subscriptions}</ScreenTitle>
 
         <View style={styles.searchWrap}>
-          <Ionicons name="search" size={18} color={colors.light.inkTertiary} />
+          <Ionicons name="search" size={18} color={colors.inkTertiary} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder={t.subscriptions.searchPlaceholder}
-            placeholderTextColor={colors.light.inkTertiary}
+            placeholderTextColor={colors.inkTertiary}
             style={styles.searchInput}
             autoCapitalize="none"
             autoCorrect={false}
@@ -103,89 +148,40 @@ export default function SubscriptionsScreen() {
           })}
         </View>
 
-        {isLoading ? (
-          <ActivityIndicator color={colors.light.indigo} />
-        ) : !data?.length ? (
-          <>
-            <Text style={styles.placeholder}>{t.subscriptions.empty}</Text>
-            <Text style={styles.hint}>{t.subscriptions.emptyHint}</Text>
-          </>
-        ) : filtered.length === 0 ? (
-          <Text style={styles.placeholder}>{t.subscriptions.empty}</Text>
-        ) : (
-          <>
-            <Text style={styles.sectionLabel}>{t.subscriptions.sectionActive}</Text>
-            <FlatList
-              data={filtered}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={styles.list}
-              showsVerticalScrollIndicator={false}
-              renderItem={({ item }) => (
-                <SubscriptionCard
-                  subscription={item}
-                  onPress={() => router.push(`/(tabs)/subscriptions/${item.id}`)}
+        <QueryStateView
+          isPending={isPending}
+          isError={isError}
+          data={data}
+          onRetry={() => void refetch()}
+        >
+          {(items) =>
+            !items.length ? (
+              <>
+                <Text style={styles.placeholder}>{t.subscriptions.empty}</Text>
+                <Text style={styles.hint}>{t.subscriptions.emptyHint}</Text>
+              </>
+            ) : filtered.length === 0 ? (
+              <Text style={styles.placeholder}>{t.subscriptions.empty}</Text>
+            ) : (
+              <>
+                <Text style={styles.sectionLabel}>{t.subscriptions.sectionActive}</Text>
+                <FlatList
+                  data={filtered}
+                  keyExtractor={(item) => item.id}
+                  contentContainerStyle={styles.list}
+                  showsVerticalScrollIndicator={false}
+                  renderItem={({ item }) => (
+                    <SubscriptionCard
+                      subscription={item}
+                      onPress={() => openSubscriptionDetail(item.id, 'subscriptions')}
+                    />
+                  )}
                 />
-              )}
-            />
-          </>
-        )}
+              </>
+            )
+          }
+        </QueryStateView>
       </SafeAreaView>
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 16,
-    backgroundColor: colors.light.surface,
-    borderWidth: 1,
-    borderColor: colors.light.borderGlass,
-    marginBottom: 14,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: typography.body.fontSize,
-    color: colors.light.inkNavy,
-    padding: 0,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
-  },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.light.surfaceSolid,
-    borderWidth: 1,
-    borderColor: colors.light.border,
-  },
-  filterChipSelected: {
-    backgroundColor: colors.light.indigo,
-    borderColor: colors.light.indigo,
-  },
-  filterText: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '500',
-    color: colors.light.inkNavy,
-  },
-  filterTextSelected: { color: '#FFFFFF' },
-  sectionLabel: {
-    fontSize: typography.label.fontSize,
-    letterSpacing: typography.label.letterSpacing,
-    textTransform: 'uppercase',
-    color: colors.light.inkTertiary,
-    marginBottom: 10,
-  },
-  list: { paddingBottom: 24 },
-  placeholder: { color: colors.light.ink, fontWeight: '500' },
-  hint: { color: colors.light.inkSecondary, marginTop: 8 },
-});

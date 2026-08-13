@@ -1,8 +1,9 @@
 import Svg, { Circle } from 'react-native-svg';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { getCansyScoreLabel } from '@cansy/domain';
 import type { CansyScoreBand } from '@cansy/domain';
-import { colors, typography } from '@/lib/theme';
+import { typography } from '@/lib/theme';
+import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 interface CansyScoreRingProps {
   score: number;
@@ -17,6 +18,29 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 export function CansyScoreRing({ score, band }: CansyScoreRingProps) {
   const progress = Math.min(100, Math.max(0, score)) / 100;
   const offset = CIRCUMFERENCE * (1 - progress);
+  const { colors } = useTheme();
+  const styles = useThemedStyles((c) => ({
+    wrap: {
+      width: SIZE,
+      height: SIZE,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    center: {
+      position: 'absolute',
+      alignItems: 'center',
+    },
+    score: {
+      fontSize: typography.h1.fontSize,
+      fontWeight: '600',
+      color: c.inkNavy,
+    },
+    label: {
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+      marginTop: 2,
+    },
+  }));
 
   return (
     <View style={styles.wrap}>
@@ -25,7 +49,7 @@ export function CansyScoreRing({ score, band }: CansyScoreRingProps) {
           cx={SIZE / 2}
           cy={SIZE / 2}
           r={RADIUS}
-          stroke={colors.light.lavenderSoft}
+          stroke={colors.lavenderSoft}
           strokeWidth={STROKE}
           fill="none"
         />
@@ -33,7 +57,7 @@ export function CansyScoreRing({ score, band }: CansyScoreRingProps) {
           cx={SIZE / 2}
           cy={SIZE / 2}
           r={RADIUS}
-          stroke={colors.light.indigo}
+          stroke={colors.indigo}
           strokeWidth={STROKE}
           fill="none"
           strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
@@ -50,26 +74,3 @@ export function CansyScoreRing({ score, band }: CansyScoreRingProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    width: SIZE,
-    height: SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  center: {
-    position: 'absolute',
-    alignItems: 'center',
-  },
-  score: {
-    fontSize: typography.h1.fontSize,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-  },
-  label: {
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-    marginTop: 2,
-  },
-});

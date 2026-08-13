@@ -1,13 +1,14 @@
 import { BlurView } from 'expo-blur';
-import { useColorScheme, StyleSheet, View, type ViewProps } from 'react-native';
-import { colors, glass, radius } from '@/lib/theme';
+import { StyleSheet, View, type ViewProps } from 'react-native';
+import { glass, radius } from '@/lib/theme';
+import { useAppColorScheme } from '@/lib/use-app-color-scheme';
 
 interface GlassCardProps extends ViewProps {
   children: React.ReactNode;
 }
 
 export function GlassCard({ children, style, ...props }: GlassCardProps) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const scheme = useAppColorScheme();
   const glassStyle = glass[scheme];
 
   return (

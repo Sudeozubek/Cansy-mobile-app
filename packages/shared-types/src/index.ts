@@ -81,6 +81,7 @@ export interface HealthResponse {
 }
 
 export * from './subscriptions.js';
+export * from './dashboard.js';
 export * from './reminders.js';
 export * from './import.js';
 export * from './user.js';

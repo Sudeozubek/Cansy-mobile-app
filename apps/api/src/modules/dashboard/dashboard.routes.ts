@@ -8,4 +8,12 @@ export async function registerDashboardRoutes(app: FastifyInstance): Promise<voi
   app.get('/dashboard', { preHandler: authenticate }, async (request) => {
     return service.get(request.user.sub);
   });
+
+  app.get('/dashboard/renewals', { preHandler: authenticate }, async (request) => {
+    return service.getRenewals(request.user.sub);
+  });
+
+  app.get('/dashboard/score', { preHandler: authenticate }, async (request) => {
+    return service.getScore(request.user.sub);
+  });
 }

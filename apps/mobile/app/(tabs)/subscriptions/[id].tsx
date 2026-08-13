@@ -1,14 +1,7 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Linking, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import type { CancellationDestinationResponse } from '@cansy/shared-types';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { CancellationSheet } from '@/components/CancellationSheet';
@@ -25,12 +18,14 @@ import {
   useUpdateSubscription,
 } from '@/lib/hooks/use-subscriptions';
 import { ApiClientError } from '@/lib/api-client';
-import { colors, typography } from '@/lib/theme';
+import { leaveSubscriptionDetail } from '@/lib/navigation';
 import { t } from '@/lib/i18n';
+import { typography } from '@/lib/theme';
+import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 export default function SubscriptionDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, isLoading, refetch } = useSubscription(id ?? '');
+  const { id, origin } = useLocalSearchParams<{ id: string; origin?: string }>();
+  const { data, isPending, isError, refetch } = useSubscription(id ?? '');
   const deleteSubscription = useDeleteSubscription();
   const updateSubscription = useUpdateSubscription(id ?? '');
   const { open, confirm } = useCancelSubscription(id ?? '');
@@ -39,6 +34,15 @@ export default function SubscriptionDetailScreen() {
   const [editing, setEditing] = useState(false);
   const [amountInput, setAmountInput] = useState('');
   const [renewalInput, setRenewalInput] = useState('');
+  const { colors } = useTheme();
+  const bottomInset = useBottomTabInset();
+  const styles = useThemedStyles((c) => ({
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    safe: { flex: 1, padding: 20 },
+    action: { marginTop: 16 },
+  }));
+
+  const handleBack = () => leaveSubscriptionDetail(origin);
 
   const handleDelete = () => {
     Alert.alert('Cansy', t.subscriptions.deleteConfirm, [
@@ -48,7 +52,7 @@ export default function SubscriptionDetailScreen() {
         style: 'destructive',
         onPress: () => {
           void deleteSubscription.mutateAsync(id!, {
-            onSuccess: () => router.replace('/(tabs)/subscriptions'),
+            onSuccess: () => leaveSubscriptionDetail('subscriptions'),
           });
         },
       },
@@ -122,10 +126,19 @@ export default function SubscriptionDetailScreen() {
     ]);
   };
 
-  if (isLoading || !data) {
+  if (isPending) {
     return (
       <AtmosphereBackground style={styles.center}>
-        <ActivityIndicator color={colors.light.indigo} />
+        <ActivityIndicator color={colors.indigo} />
+      </AtmosphereBackground>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <AtmosphereBackground style={styles.center}>
+        <ScreenHeader onBack={handleBack} />
+        <Text style={{ color: colors.inkSecondary }}>{t.common.loadError}</Text>
       </AtmosphereBackground>
     );
   }
@@ -163,8 +176,8 @@ export default function SubscriptionDetailScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
-        <ScreenHeader />
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
+        <ScreenHeader onBack={handleBack} />
         <ScreenTitle>
           {isCancelled ? `${data.providerName} · ${t.subscriptions.cancelledBadge}` : data.providerName}
         </ScreenTitle>
@@ -244,6 +257,30 @@ export default function SubscriptionDetailScreen() {
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
+  const styles = useThemedStyles((c) => ({
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      gap: 16,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    label: {
+      color: c.inkSecondary,
+      fontSize: typography.caption.fontSize,
+      flex: 1,
+    },
+    value: {
+      color: c.ink,
+      fontSize: typography.body.fontSize,
+      fontWeight: '600',
+      flex: 1,
+      textAlign: 'right',
+    },
+  }));
+
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -251,22 +288,3 @@ function DetailRow({ label, value }: { label: string; value: string }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.light.border,
-  },
-  label: { color: colors.light.inkSecondary, fontSize: typography.caption.fontSize },
-  value: {
-    color: colors.light.inkNavy,
-    fontSize: typography.body.fontSize,
-    fontWeight: '500',
-  },
-  action: { marginTop: 16 },
-});
