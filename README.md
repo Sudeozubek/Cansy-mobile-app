@@ -32,6 +32,19 @@ React Native + Expo + TypeScript
 Node.js + Fastify + PostgreSQL + Prisma
 ```
 
+## Quick Start
+
+```bash
+npm install
+cp .env.example .env
+npm run db:up
+npm run db:migrate
+npm run dev:api      # terminal 1
+npm run dev:mobile   # terminal 2
+```
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details.
+
 ## Status
 
-Pre-development — documentation and design complete. Implementation starts at Phase 1 (Foundation).
+**Phase 1 (Foundation)** — monorepo, API auth, Prisma schema, mobile shell + design system.

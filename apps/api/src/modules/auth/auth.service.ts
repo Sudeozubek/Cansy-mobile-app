@@ -1,0 +1,138 @@
+import type { AuthResponse, UserPublic } from '@cansy/shared-types';
+import type {
+  LoginBody,
+  RefreshBody,
+  RegisterBody,
+  UpdateMeBody,
+} from '@cansy/validation';
+import type { FastifyInstance } from 'fastify';
+import { AppError } from '../../lib/errors.js';
+import { toUserPublic } from '../../lib/mappers.js';
+import { hashPassword, verifyPassword } from '../../lib/password.js';
+import { prisma } from '../../lib/prisma.js';
+import {
+  createRefreshToken,
+  hashRefreshToken,
+  parseDurationToMs,
+} from '../../lib/tokens.js';
+
+export class AuthService {
+  constructor(
+    private readonly app: FastifyInstance,
+    private readonly refreshExpiresIn: string,
+  ) {}
+
+  async register(input: RegisterBody): Promise<AuthResponse> {
+    const existing = await prisma.user.findUnique({ where: { email: input.email } });
+    if (existing) {
+      throw new AppError('CONFLICT', 'Bu e-posta adresi zaten kayıtlı.', 409);
+    }
+
+    const user = await prisma.user.create({
+      data: {
+        email: input.email.toLowerCase(),
+        passwordHash: await hashPassword(input.password),
+        displayName: input.displayName ?? null,
+      },
+    });
+
+    return this.issueAuthResponse(user);
+  }
+
+  async login(input: LoginBody): Promise<AuthResponse> {
+    const user = await prisma.user.findUnique({
+      where: { email: input.email.toLowerCase() },
+    });
+
+    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+      throw new AppError('UNAUTHORIZED', 'E-posta veya şifre hatalı.', 401);
+    }
+
+    return this.issueAuthResponse(user);
+  }
+
+  async refresh(input: RefreshBody): Promise<AuthResponse> {
+    const tokenHash = hashRefreshToken(input.refreshToken);
+    const stored = await prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+
+    if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
+      throw new AppError('UNAUTHORIZED', 'Oturum yenilenemedi.', 401);
+    }
+
+    await prisma.refreshToken.update({
+      where: { id: stored.id },
+      data: { revokedAt: new Date() },
+    });
+
+    return this.issueAuthResponse(stored.user);
+  }
+
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (!refreshToken) return;
+    const tokenHash = hashRefreshToken(refreshToken);
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  async getMe(userId: string): Promise<UserPublic> {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new AppError('NOT_FOUND', 'Kullanıcı bulunamadı.', 404);
+    return toUserPublic(user);
+  }
+
+  async updateMe(userId: string, input: UpdateMeBody): Promise<UserPublic> {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        displayName: input.displayName,
+        preferredCurrency: input.preferredCurrency,
+        timezone: input.timezone,
+        themePreference: input.themePreference,
+      },
+    });
+    return toUserPublic(user);
+  }
+
+  private async issueAuthResponse(user: {
+    id: string;
+    email: string;
+    displayName: string | null;
+    preferredCurrency: string;
+    timezone: string;
+    themePreference: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }): Promise<AuthResponse> {
+    const accessToken = await this.app.jwt.sign({
+      sub: user.id,
+      email: user.email,
+    });
+
+    const refreshToken = createRefreshToken();
+    const expiresAt = new Date(Date.now() + parseDurationToMs(this.refreshExpiresIn));
+
+    await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashRefreshToken(refreshToken),
+        expiresAt,
+      },
+    });
+
+    return {
+      user: toUserPublic(user as Parameters<typeof toUserPublic>[0]),
+      tokens: {
+        accessToken,
+        refreshToken,
+        expiresIn: parseDurationToMs(
+          (this.app.jwt.options.sign?.expiresIn as string | undefined) ?? '15m',
+        ),
+      },
+    };
+  }
+}

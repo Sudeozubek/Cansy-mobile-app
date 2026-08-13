@@ -1,0 +1,27 @@
+{
+  "name": "cansy",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @cansy/api",
+    "dev:mobile": "npm run start -w @cansy/mobile",
+    "dev:mobile:clear": "npm run start -w @cansy/mobile -- --clear",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:api": "npm run test -w @cansy/api",
+    "test:packages": "npm run test -w @cansy/domain -w @cansy/validation -w @cansy/config",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @cansy/api",
+    "db:generate": "npm run db:generate -w @cansy/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -14,7 +14,7 @@
 | Notifications | Expo Notifications | Push in MVP |
 | Backend | Node.js + Fastify + TypeScript | REST API |
 | ORM | Prisma | Migrations from day one |
-| Database | PostgreSQL | Single source of truth |
+| Database | PostgreSQL (Supabase hosted) | Prisma `DATABASE_URL` + `DIRECT_URL` |
 | Jobs | pg-boss | Reminders, scheduling |
 | Validation | Zod | Shared with packages/validation |
 | AI | OpenAI (abstracted) | Extraction/normalization only |

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cansy-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: cansy
+      POSTGRES_PASSWORD: cansy_dev
+      POSTGRES_DB: cansy
+    volumes:
+      - cansy_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cansy -d cansy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  cansy_pg_data:
