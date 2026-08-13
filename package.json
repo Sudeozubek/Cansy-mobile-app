@@ -19,6 +19,7 @@
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w @cansy/api",
     "db:generate": "npm run db:generate -w @cansy/api",
+    "db:seed": "npm run db:seed -w @cansy/api",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "engines": {

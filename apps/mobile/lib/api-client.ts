@@ -1,4 +1,12 @@
-import type { ApiErrorBody, AuthResponse } from '@cansy/shared-types';
+import type {
+  ApiErrorBody,
+  AuthResponse,
+  DashboardResponse,
+  PlanPublic,
+  ProviderDetail,
+  ProviderPublic,
+  SubscriptionPublic,
+} from '@cansy/shared-types';
 import { getApiBaseUrl } from './config';
 
 export class ApiClientError extends Error {
@@ -64,3 +72,43 @@ export const authApi = {
     }),
   me: (accessToken: string) => apiRequest<AuthResponse['user']>('/me', { accessToken }),
 };
+
+function withToken(accessToken: string) {
+  return {
+    get: <T>(path: string) => apiRequest<T>(path, { accessToken }),
+    post: <T>(path: string, body: unknown) =>
+      apiRequest<T>(path, { method: 'POST', body, accessToken }),
+    patch: <T>(path: string, body: unknown) =>
+      apiRequest<T>(path, { method: 'PATCH', body, accessToken }),
+    delete: (path: string) => apiRequest<void>(path, { method: 'DELETE', accessToken }),
+  };
+}
+
+export const providersApi = {
+  list: (accessToken: string, params?: { q?: string; category?: string }) => {
+    const search = new URLSearchParams();
+    if (params?.q) search.set('q', params.q);
+    if (params?.category) search.set('category', params.category);
+    const query = search.toString();
+    return withToken(accessToken).get<ProviderPublic[]>(
+      `/providers${query ? `?${query}` : ''}`,
+    );
+  },
+  get: (accessToken: string, id: string) =>
+    withToken(accessToken).get<ProviderDetail>(`/providers/${id}`),
+};
+
+export const subscriptionsApi = {
+  list: (accessToken: string) => withToken(accessToken).get<SubscriptionPublic[]>('/subscriptions'),
+  get: (accessToken: string, id: string) =>
+    withToken(accessToken).get<SubscriptionPublic>(`/subscriptions/${id}`),
+  create: (accessToken: string, body: Record<string, unknown>) =>
+    withToken(accessToken).post<SubscriptionPublic>('/subscriptions', body),
+  delete: (accessToken: string, id: string) => withToken(accessToken).delete(`/subscriptions/${id}`),
+};
+
+export const dashboardApi = {
+  get: (accessToken: string) => withToken(accessToken).get<DashboardResponse>('/dashboard'),
+};
+
+export type { PlanPublic, ProviderPublic, SubscriptionPublic, DashboardResponse };

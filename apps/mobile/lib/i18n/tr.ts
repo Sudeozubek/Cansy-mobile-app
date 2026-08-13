@@ -38,7 +38,32 @@ export const tr = {
   home: {
     greeting: 'Merhaba',
     monthlyLabel: 'aylık abonelik',
-    phase1Placeholder: 'Phase 1 — Dashboard yakında',
+    annualLabel: 'yıllık tahmini',
+    activeCount: 'aktif abonelik',
+    scoreTitle: 'Cansy Score',
+    upcomingTitle: 'Bu hafta',
+    emptyUpcoming: 'Bu hafta yenileme yok.',
+    loading: 'Dashboard yükleniyor…',
+  },
+  subscriptions: {
+    empty: 'Henüz abonelik yok.',
+    emptyHint: 'Sağ alttaki + ile ekle.',
+    detailTitle: 'Abonelik detayı',
+    delete: 'Aboneliği sil',
+    deleteConfirm: 'Bu aboneliği silmek istediğine emin misin?',
+  },
+  add: {
+    title: 'Abonelik ekle',
+    catalog: 'Katalogdan bul',
+    catalogHint: 'Netflix, Spotify ve daha fazlası',
+    manual: 'Manuel ekle',
+    manualHint: 'Phase 2 — yakında',
+    import: 'Belge yükle',
+    importHint: 'Phase 4 — yakında',
+    searchPlaceholder: 'Netflix, Spotify…',
+    pickPlan: 'Plan seç',
+    save: 'Aboneliği kaydet',
+    saving: 'Kaydediliyor…',
   },
 } as const;
 

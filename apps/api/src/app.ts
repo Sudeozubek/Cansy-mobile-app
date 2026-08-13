@@ -5,6 +5,9 @@ import Fastify from 'fastify';
 import { errorHandler } from './plugins/error-handler.js';
 import jwtPlugin from './plugins/jwt.js';
 import { registerAuthRoutes } from './modules/auth/auth.routes.js';
+import { registerDashboardRoutes } from './modules/dashboard/dashboard.routes.js';
+import { registerProviderRoutes } from './modules/providers/providers.routes.js';
+import { registerSubscriptionRoutes } from './modules/subscriptions/subscriptions.routes.js';
 
 export async function buildApp(env = loadApiEnv()) {
   const app = Fastify({
@@ -41,6 +44,12 @@ export async function buildApp(env = loadApiEnv()) {
     },
     { prefix: '/' },
   );
+
+  await app.register(async (apiScope) => {
+    await registerProviderRoutes(apiScope);
+    await registerSubscriptionRoutes(apiScope);
+    await registerDashboardRoutes(apiScope);
+  });
 
   return app;
 }

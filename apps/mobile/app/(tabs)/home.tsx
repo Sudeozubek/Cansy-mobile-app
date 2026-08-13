@@ -1,14 +1,17 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { getCansyScoreLabel } from '@cansy/domain';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { ScreenTitle } from '@/components/ui/Typography';
+import { formatMoney } from '@/lib/format';
+import { useDashboard } from '@/lib/hooks/use-dashboard';
 import { t } from '@/lib/i18n';
 import { colors, typography } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
 
 export default function HomeScreen() {
   const user = useAuthStore((s) => s.user);
+  const { data, isLoading } = useDashboard();
 
   return (
     <AtmosphereBackground>
@@ -18,14 +21,49 @@ export default function HomeScreen() {
             {t.home.greeting}, {user?.displayName ?? user?.email.split('@')[0]}
           </Text>
 
-          <Text style={styles.heroAmount}>₺0</Text>
-          <Text style={styles.heroLabel}>{t.home.monthlyLabel}</Text>
+          {isLoading || !data ? (
+            <ActivityIndicator color={colors.light.indigo} style={{ marginTop: 40 }} />
+          ) : (
+            <>
+              <Text style={styles.heroAmount}>{formatMoney(data.monthlySpend)}</Text>
+              <Text style={styles.heroLabel}>
+                {t.home.monthlyLabel} · {data.activeCount} {t.home.activeCount}
+              </Text>
 
-          <GlassCard style={styles.card}>
-            <Text style={styles.cardTitle}>Cansy Score</Text>
-            <Text style={styles.cardValue}>—</Text>
-            <Text style={styles.cardHint}>{t.home.phase1Placeholder}</Text>
-          </GlassCard>
+              <View style={styles.row}>
+                <GlassCard style={styles.halfCard}>
+                  <Text style={styles.cardTitle}>{t.home.scoreTitle}</Text>
+                  <Text style={styles.cardValue}>{data.cansScore}</Text>
+                  <Text style={styles.cardHint}>
+                    {getCansyScoreLabel(data.cansScoreBand)}
+                  </Text>
+                </GlassCard>
+                <GlassCard style={styles.halfCard}>
+                  <Text style={styles.cardTitle}>{t.home.annualLabel}</Text>
+                  <Text style={styles.cardValue}>{formatMoney(data.annualizedSpend)}</Text>
+                  <Text style={styles.cardHint}>
+                    {data.confirmedSavings > 0
+                      ? `${formatMoney(data.confirmedSavings)} kurtardın`
+                      : '—'}
+                  </Text>
+                </GlassCard>
+              </View>
+
+              <Text style={styles.sectionTitle}>{t.home.upcomingTitle}</Text>
+              {data.upcomingThisWeek.items.length === 0 ? (
+                <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
+              ) : (
+                data.upcomingThisWeek.items.map((item) => (
+                  <GlassCard key={item.subscriptionId} style={styles.upcomingCard}>
+                    <Text style={styles.upcomingName}>{item.providerName}</Text>
+                    <Text style={styles.upcomingMeta}>
+                      {formatMoney(item.amount, item.currency)} · {item.daysUntilRenewal} gün
+                    </Text>
+                  </GlassCard>
+                ))
+              )}
+            </>
+          )}
         </ScrollView>
       </SafeAreaView>
     </AtmosphereBackground>
@@ -52,7 +90,8 @@ const styles = StyleSheet.create({
     color: colors.light.inkSecondary,
     marginBottom: 24,
   },
-  card: { marginTop: 8 },
+  row: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  halfCard: { flex: 1 },
   cardTitle: {
     fontSize: typography.caption.fontSize,
     color: colors.light.inkSecondary,
@@ -67,5 +106,23 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: typography.caption.fontSize,
     color: colors.light.inkTertiary,
+  },
+  sectionTitle: {
+    fontSize: typography.h2.fontSize,
+    fontWeight: '600',
+    color: colors.light.inkNavy,
+    marginBottom: 12,
+  },
+  empty: { color: colors.light.inkSecondary, marginBottom: 12 },
+  upcomingCard: { marginBottom: 10 },
+  upcomingName: {
+    fontSize: typography.body.fontSize,
+    fontWeight: '600',
+    color: colors.light.inkNavy,
+  },
+  upcomingMeta: {
+    marginTop: 4,
+    fontSize: typography.caption.fontSize,
+    color: colors.light.inkSecondary,
   },
 });

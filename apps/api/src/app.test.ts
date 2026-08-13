@@ -33,4 +33,14 @@ describe('API integration', () => {
     const response = await app.inject({ method: 'GET', url: '/me' });
     expect(response.statusCode).toBe(401);
   });
+
+  it('GET /providers requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/providers' });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('GET /dashboard requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/dashboard' });
+    expect(response.statusCode).toBe(401);
+  });
 });
