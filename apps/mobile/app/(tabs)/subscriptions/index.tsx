@@ -31,7 +31,7 @@ export default function SubscriptionsScreen() {
             renderItem={({ item }) => (
               <SubscriptionCard
                 subscription={item}
-                onPress={() => router.push(`/subscriptions/${item.id}`)}
+                onPress={() => router.push(`/(tabs)/subscriptions/${item.id}`)}
               />
             )}
           />

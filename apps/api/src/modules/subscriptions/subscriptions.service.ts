@@ -97,7 +97,7 @@ export class SubscriptionsService {
   async update(userId: string, id: string, input: UpdateSubscriptionBody) {
     await this.findOwned(userId, id);
 
-    const subscription = await prisma.subscription.update({
+    await prisma.subscription.update({
       where: { id },
       data: {
         ...(input.customName !== undefined ? { customName: input.customName } : {}),
@@ -110,11 +110,10 @@ export class SubscriptionsService {
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
       },
-      include: { provider: true, plan: true },
     });
 
     await this.refreshScores(userId);
-    const updated = await this.findOwned(userId, subscription.id);
+    const updated = await this.findOwned(userId, id);
     return toSubscriptionPublic(updated);
   }
 
@@ -124,20 +123,7 @@ export class SubscriptionsService {
     await this.refreshScores(userId);
   }
 
-  private async findOwned(userId: string, id: string) {
-    const subscription = await prisma.subscription.findFirst({
-      where: { id, userId },
-      include: { provider: true, plan: true },
-    });
-
-    if (!subscription) {
-      throw new AppError('NOT_FOUND', 'Abonelik bulunamadı.', 404);
-    }
-
-    return subscription;
-  }
-
-  private async refreshScores(userId: string): Promise<void> {
+  async refreshScores(userId: string): Promise<void> {
     const active = await prisma.subscription.findMany({
       where: { userId, status: 'active' },
     });
@@ -156,6 +142,19 @@ export class SubscriptionsService {
         });
       }),
     );
+  }
+
+  private async findOwned(userId: string, id: string) {
+    const subscription = await prisma.subscription.findFirst({
+      where: { id, userId },
+      include: { provider: true, plan: true },
+    });
+
+    if (!subscription) {
+      throw new AppError('NOT_FOUND', 'Abonelik bulunamadı.', 404);
+    }
+
+    return subscription;
   }
 
   static portfolioMonthlyTotal(subscriptions: Subscription[]): number {

@@ -13,7 +13,7 @@ export default function AddScreen() {
       <SafeAreaView style={styles.safe}>
         <ScreenTitle>{t.add.title}</ScreenTitle>
 
-        <Pressable onPress={() => router.push('/add/provider')}>
+        <Pressable onPress={() => router.push('/(tabs)/add/provider')}>
           <GlassCard style={styles.option}>
             <Text style={styles.optionTitle}>{t.add.catalog}</Text>
             <Text style={styles.optionHint}>{t.add.catalogHint}</Text>

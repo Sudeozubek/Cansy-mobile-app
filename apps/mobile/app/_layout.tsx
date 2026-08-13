@@ -32,9 +32,6 @@ export default function RootLayout() {
             <Stack.Screen name="onboarding" />
             <Stack.Screen name="auth" />
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="add/provider" />
-            <Stack.Screen name="add/plan" />
-            <Stack.Screen name="subscriptions/[id]" />
           </Stack>
         </QueryClientProvider>
       </SafeAreaProvider>

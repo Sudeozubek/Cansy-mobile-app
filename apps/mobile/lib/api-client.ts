@@ -1,6 +1,8 @@
 import type {
   ApiErrorBody,
   AuthResponse,
+  CancelConfirmResponse,
+  CancellationDestinationResponse,
   DashboardResponse,
   PlanPublic,
   ProviderDetail,
@@ -109,6 +111,23 @@ export const subscriptionsApi = {
 
 export const dashboardApi = {
   get: (accessToken: string) => withToken(accessToken).get<DashboardResponse>('/dashboard'),
+};
+
+export const cancellationApi = {
+  open: (accessToken: string, subscriptionId: string) =>
+    withToken(accessToken).post<CancellationDestinationResponse>(
+      `/subscriptions/${subscriptionId}/cancel/open`,
+      {},
+    ),
+  confirm: (
+    accessToken: string,
+    subscriptionId: string,
+    body: { eventId: string; result: 'cancelled' | 'not_cancelled' | 'unknown' },
+  ) =>
+    withToken(accessToken).post<CancelConfirmResponse>(
+      `/subscriptions/${subscriptionId}/cancel/confirm`,
+      body,
+    ),
 };
 
 export type { PlanPublic, ProviderPublic, SubscriptionPublic, DashboardResponse };

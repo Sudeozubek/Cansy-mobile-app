@@ -99,3 +99,28 @@ export interface DashboardResponse {
   potentialSavings: number;
   recentActivity: DashboardActivityItem[];
 }
+
+export interface CancellationDestinationResponse {
+  eventId: string;
+  destination: {
+    type: 'url' | 'app_store' | 'google_play' | 'instructions';
+    url: string | null;
+    instructions: string | null;
+    hint: string;
+    buttonLabel: string;
+  };
+  subscription: {
+    id: string;
+    providerName: string;
+    planName: string | null;
+    amount: number;
+    currency: string;
+    nextRenewalDate: string;
+    daysUntilRenewal: number;
+  };
+}
+
+export interface CancelConfirmResponse {
+  subscription: SubscriptionPublic;
+  savingsAmount: number | null;
+}

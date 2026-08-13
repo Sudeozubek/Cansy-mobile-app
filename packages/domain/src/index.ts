@@ -12,3 +12,10 @@ export {
   type CansyScoreInput,
   type CountdownUrgency,
 } from './money.js';
+
+export {
+  calculateConfirmedSavings,
+  resolveCancellationDestination,
+  type CancellationDestination,
+  type CancellationDestinationType,
+} from './cancellation.js';

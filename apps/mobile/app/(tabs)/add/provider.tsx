@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { useProviders } from '@/lib/hooks/use-providers';
 import { colors, radius, typography } from '@/lib/theme';
@@ -24,6 +25,7 @@ export default function ProviderPickerScreen() {
   return (
     <AtmosphereBackground>
       <SafeAreaView style={styles.safe}>
+        <ScreenHeader />
         <ScreenTitle subtitle={t.add.catalogHint}>{t.add.catalog}</ScreenTitle>
 
         <TextInput
@@ -42,7 +44,14 @@ export default function ProviderPickerScreen() {
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.list}
             renderItem={({ item }) => (
-              <Pressable onPress={() => router.push(`/add/plan?providerId=${item.id}`)}>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/(tabs)/add/plan',
+                    params: { providerId: item.id },
+                  })
+                }
+              >
                 <GlassCard style={styles.row}>
                   <View style={styles.avatar}>
                     <Text style={styles.avatarText}>{item.name.slice(0, 1)}</Text>
@@ -62,7 +71,7 @@ export default function ProviderPickerScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20 },
+  safe: { flex: 1, padding: 20, paddingBottom: 120 },
   search: {
     backgroundColor: colors.light.surfaceSolid,
     borderWidth: 1,
@@ -74,7 +83,7 @@ const styles = StyleSheet.create({
     color: colors.light.ink,
     marginBottom: 16,
   },
-  list: { paddingBottom: 40 },
+  list: { paddingBottom: 24 },
   row: { marginBottom: 10 },
   avatar: {
     width: 40,
