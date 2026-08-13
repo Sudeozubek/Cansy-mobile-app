@@ -9,6 +9,7 @@ import { registerAuthRoutes } from './modules/auth/auth.routes.js';
 import { registerCancellationRoutes } from './modules/cancellation/cancellation.routes.js';
 import { registerDashboardRoutes } from './modules/dashboard/dashboard.routes.js';
 import { registerImportRoutes } from './modules/import/import.routes.js';
+import { registerAnalyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { registerProviderRoutes } from './modules/providers/providers.routes.js';
 import { registerSubscriptionRoutes } from './modules/subscriptions/subscriptions.routes.js';
 
@@ -63,6 +64,7 @@ export async function buildApp(env = loadApiEnv()) {
     await registerDashboardRoutes(apiScope);
     await registerNotificationRoutes(apiScope, env.DATABASE_URL);
     await registerImportRoutes(apiScope);
+    await registerAnalyticsRoutes(apiScope);
   });
 
   return app;

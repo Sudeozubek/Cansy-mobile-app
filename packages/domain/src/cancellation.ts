@@ -1,5 +1,5 @@
-import type { CancellationMethod } from '@cansy/shared-types';
-import { annualize } from './money.js';
+import type { BillingCycle, CancellationMethod } from '@cansy/shared-types';
+import { roundMoney } from './money.js';
 
 export type CancellationDestinationType = 'url' | 'app_store' | 'google_play' | 'instructions';
 
@@ -66,11 +66,24 @@ export function resolveCancellationDestination(input: {
   }
 }
 
-export function calculateConfirmedSavings(
-  amount: number,
-  cycle: Parameters<typeof annualize>[1],
-  periodMonths = 12,
-): number {
-  const yearly = annualize(amount, cycle);
-  return Math.round((yearly * (periodMonths / 12)) * 100) / 100;
+/**
+ * Confirmed savings = one avoided billing charge (next renewal), not annualized.
+ * ChatGPT Plus ₺649,99/ay → ₺649,99; yıllık plan → yıllık tutar.
+ */
+export function calculateConfirmedSavings(amount: number, _cycle: BillingCycle): number {
+  return roundMoney(amount);
+}
+
+/** Months covered by a single billing charge (for SavingsEvent.periodMonths). */
+export function savingsPeriodMonths(cycle: BillingCycle): number {
+  switch (cycle) {
+    case 'weekly':
+      return 1;
+    case 'monthly':
+      return 1;
+    case 'quarterly':
+      return 3;
+    case 'yearly':
+      return 12;
+  }
 }

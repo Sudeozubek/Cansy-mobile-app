@@ -1,4 +1,8 @@
-import { calculateConfirmedSavings, resolveCancellationDestination } from '@cansy/domain';
+import {
+  calculateConfirmedSavings,
+  resolveCancellationDestination,
+  savingsPeriodMonths,
+} from '@cansy/domain';
 import type { CancelConfirmBody } from '@cansy/validation';
 import { loadApiEnv } from '@cansy/config';
 import { AppError } from '../../lib/errors.js';
@@ -78,7 +82,6 @@ export class CancellationService {
       savingsAmount = calculateConfirmedSavings(
         decimalToNumber(subscription.amount),
         subscription.billingCycle,
-        12,
       );
 
       await prisma.$transaction([
@@ -92,7 +95,7 @@ export class CancellationService {
             subscriptionId,
             amount: savingsAmount,
             currency: subscription.currency,
-            periodMonths: 12,
+            periodMonths: savingsPeriodMonths(subscription.billingCycle),
             reason: 'confirmed_cancel',
           },
         }),

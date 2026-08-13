@@ -6,15 +6,17 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
 
 const config = getDefaultConfig(projectRoot);
 
-// Allow imports from design/ and packages/ at monorepo root
+// Monorepo: watch all workspace sources (not only apps/mobile)
 config.watchFolders = [monorepoRoot];
+
 config.resolver.disableHierarchicalLookup = true;
+config.resolver.unstable_enableSymlinks = true;
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),
   path.resolve(monorepoRoot, 'node_modules'),
 ];
 
-// Workspace packages — always use monorepo build output (avoids stale Metro cache)
+// Workspace packages — Metro follows package exports to dist/
 config.resolver.extraNodeModules = {
   '@cansy/domain': path.resolve(monorepoRoot, 'packages/domain'),
   '@cansy/shared-types': path.resolve(monorepoRoot, 'packages/shared-types'),

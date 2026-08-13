@@ -16,6 +16,7 @@ export {
 
 export {
   calculateConfirmedSavings,
+  savingsPeriodMonths,
   resolveCancellationDestination,
   type CancellationDestination,
   type CancellationDestinationType,

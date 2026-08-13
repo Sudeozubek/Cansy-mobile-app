@@ -13,6 +13,8 @@ import {
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { useAppColorScheme } from '@/lib/use-app-color-scheme';
 import { ThemeProvider } from '@/lib/theme-context';
+import { bindAnalyticsAppState } from '@/lib/analytics';
+import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationListener';
 import { useAuthStore } from '@/store/auth-store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -61,12 +63,17 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, [hydrate]);
 
+  useEffect(() => {
+    return bindAnalyticsAppState();
+  }, []);
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+            <AnalyticsNavigationListener />
             <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
           </ThemeProvider>
         </QueryClientProvider>

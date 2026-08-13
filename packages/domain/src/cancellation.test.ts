@@ -26,11 +26,11 @@ describe('resolveCancellationDestination', () => {
 });
 
 describe('calculateConfirmedSavings', () => {
-  it('annualizes monthly subscription for 12 months', () => {
-    expect(calculateConfirmedSavings(100, 'monthly', 12)).toBe(1200);
+  it('uses one monthly payment for monthly subscriptions', () => {
+    expect(calculateConfirmedSavings(649.99, 'monthly')).toBe(649.99);
   });
 
-  it('uses yearly amount as-is for yearly cycle', () => {
-    expect(calculateConfirmedSavings(999, 'yearly', 12)).toBe(999);
+  it('uses one yearly payment for yearly subscriptions', () => {
+    expect(calculateConfirmedSavings(999, 'yearly')).toBe(999);
   });
 });

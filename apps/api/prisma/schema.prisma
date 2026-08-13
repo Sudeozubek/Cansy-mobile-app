@@ -90,6 +90,10 @@ model User {
   timezone          String          @default("Europe/Istanbul")
   themePreference   ThemePreference @default(system)
   defaultReminderDaysBefore Int     @default(3)
+  firstLoginAt      DateTime?
+  lastLoginAt       DateTime?
+  lastSeenAt        DateTime?
+  loginCount        Int             @default(0)
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
@@ -100,6 +104,9 @@ model User {
   cancellationEvents CancellationEvent[]
   importJobs        ImportJob[]
   savingsEvents     SavingsEvent[]
+  loginEvents       UserLoginEvent[]
+  sessions          UserSession[]
+  analyticsEvents   AnalyticsEvent[]
 }
 
 model RefreshToken {
@@ -293,4 +300,50 @@ model SavingsEvent {
   subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+}
+
+model UserLoginEvent {
+  id            String   @id @default(cuid())
+  userId        String
+  occurredAt    DateTime @default(now())
+  success       Boolean
+  failureReason String?
+  platform      String?
+  appVersion    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredAt])
+}
+
+model UserSession {
+  id          String    @id @default(cuid())
+  userId      String
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  platform    String?
+  appVersion  String?
+  deviceModel String?
+  timezone    String?
+
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events AnalyticsEvent[]
+
+  @@index([userId, startedAt])
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  userId     String
+  sessionId  String?
+  screen     String?
+  event      String
+  properties Json?
+  occurredAt DateTime @default(now())
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session UserSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+  @@index([event, occurredAt])
 }

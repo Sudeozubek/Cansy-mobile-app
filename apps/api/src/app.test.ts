@@ -52,4 +52,15 @@ describe('API integration', () => {
     const response = await app.inject({ method: 'GET', url: '/dashboard' });
     expect(response.statusCode).toBe(401);
   });
+
+  it('POST /analytics/events requires authentication', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/analytics/events',
+      payload: {
+        events: [{ event: 'screen_view', screen: '/home' }],
+      },
+    });
+    expect(response.statusCode).toBe(401);
+  });
 });

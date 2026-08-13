@@ -19,6 +19,7 @@ export function useSubscription(id: string) {
     queryKey: ['subscriptions', id],
     queryFn: () => subscriptionsApi.get(id),
     enabled: isAuthenticated && Boolean(id),
+    refetchOnWindowFocus: false,
   });
 }
 

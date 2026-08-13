@@ -37,6 +37,7 @@ export class AuthService {
       },
     });
 
+    await this.recordSuccessfulAuth(user.id);
     return this.issueAuthResponse(user);
   }
 
@@ -54,9 +55,17 @@ export class AuthService {
     }
 
     if (!(await verifyPassword(input.password, user.passwordHash))) {
+      await prisma.userLoginEvent.create({
+        data: {
+          userId: user.id,
+          success: false,
+          failureReason: 'invalid_password',
+        },
+      });
       throw new AppError('UNAUTHORIZED', 'Şifre hatalı.', 401);
     }
 
+    await this.recordSuccessfulAuth(user.id);
     return this.issueAuthResponse(user);
   }
 
@@ -158,5 +167,35 @@ export class AuthService {
         ),
       },
     };
+  }
+
+  private async recordSuccessfulAuth(userId: string): Promise<void> {
+    const now = new Date();
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { firstLoginAt: true },
+    });
+
+    if (!user) {
+      return;
+    }
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: {
+          firstLoginAt: user.firstLoginAt ?? now,
+          lastLoginAt: now,
+          lastSeenAt: now,
+          loginCount: { increment: 1 },
+        },
+      }),
+      prisma.userLoginEvent.create({
+        data: {
+          userId,
+          success: true,
+        },
+      }),
+    ]);
   }
 }
