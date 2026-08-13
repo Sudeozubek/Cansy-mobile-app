@@ -1,10 +1,17 @@
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import { loadApiEnv } from '@cansy/config';
+import { registerNotificationRoutes } from './modules/notifications/notifications.routes.js';
 import Fastify from 'fastify';
 import { errorHandler } from './plugins/error-handler.js';
 import jwtPlugin from './plugins/jwt.js';
 import { registerAuthRoutes } from './modules/auth/auth.routes.js';
+import { registerCancellationRoutes } from './modules/cancellation/cancellation.routes.js';
+import { registerDashboardRoutes } from './modules/dashboard/dashboard.routes.js';
+import { registerImportRoutes } from './modules/import/import.routes.js';
+import { registerAnalyticsRoutes } from './modules/analytics/analytics.routes.js';
+import { registerProviderRoutes } from './modules/providers/providers.routes.js';
+import { registerSubscriptionRoutes } from './modules/subscriptions/subscriptions.routes.js';
 
 export async function buildApp(env = loadApiEnv()) {
   const app = Fastify({
@@ -31,6 +38,14 @@ export async function buildApp(env = loadApiEnv()) {
     timestamp: new Date().toISOString(),
   }));
 
+  app.get('/health/ai', async () => {
+    const { getAIRouterStatus } = await import('./lib/ai.js');
+    return {
+      status: 'ok' as const,
+      providers: getAIRouterStatus(env),
+    };
+  });
+
   await app.register(
     async (authScope) => {
       await authScope.register(rateLimit, {
@@ -41,6 +56,16 @@ export async function buildApp(env = loadApiEnv()) {
     },
     { prefix: '/' },
   );
+
+  await app.register(async (apiScope) => {
+    await registerProviderRoutes(apiScope);
+    await registerSubscriptionRoutes(apiScope);
+    await registerCancellationRoutes(apiScope);
+    await registerDashboardRoutes(apiScope);
+    await registerNotificationRoutes(apiScope, env.DATABASE_URL);
+    await registerImportRoutes(apiScope);
+    await registerAnalyticsRoutes(apiScope);
+  });
 
   return app;
 }

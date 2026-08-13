@@ -1,66 +1,75 @@
-import type { ApiErrorBody, AuthResponse } from '@cansy/shared-types';
-import { getApiBaseUrl } from './config';
+import type {
+  CancelConfirmResponse,
+  CancellationDestinationResponse,
+  DashboardResponse,
+  PlanPublic,
+  ProviderDetail,
+  ProviderPublic,
+  RenewalsResponse,
+  ScoreDetailResponse,
+  SubscriptionPublic,
+} from '@cansy/shared-types';
+import { authenticatedRequest } from '@/lib/authenticated-request';
 
-export class ApiClientError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly body: ApiErrorBody,
-  ) {
-    super(body.error.message);
-    this.name = 'ApiClientError';
-  }
-}
+export { ApiClientError, apiRequest } from './api-request';
+export { authApi } from './auth-api';
 
-interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-  body?: unknown;
-  accessToken?: string | null;
-}
+export const providersApi = {
+  list: (params?: { q?: string; category?: string }) => {
+    const search = new URLSearchParams();
+    if (params?.q) search.set('q', params.q);
+    if (params?.category) search.set('category', params.category);
+    const query = search.toString();
+    return authenticatedRequest<ProviderPublic[]>(
+      `/providers${query ? `?${query}` : ''}`,
+    );
+  },
+  get: (id: string) => authenticatedRequest<ProviderDetail>(`/providers/${id}`),
+  suggestCatalog: (body: Record<string, unknown>) =>
+    authenticatedRequest<import('@cansy/shared-types').CatalogSuggestionResponse>(
+      '/providers/suggestions',
+      { method: 'POST', body },
+    ),
+};
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-  };
+export const subscriptionsApi = {
+  list: () => authenticatedRequest<SubscriptionPublic[]>('/subscriptions'),
+  get: (id: string) => authenticatedRequest<SubscriptionPublic>(`/subscriptions/${id}`),
+  create: (body: Record<string, unknown>) =>
+    authenticatedRequest<SubscriptionPublic>('/subscriptions', { method: 'POST', body }),
+  update: (id: string, body: Record<string, unknown>) =>
+    authenticatedRequest<SubscriptionPublic>(`/subscriptions/${id}`, { method: 'PATCH', body }),
+  delete: (id: string) =>
+    authenticatedRequest<void>(`/subscriptions/${id}`, { method: 'DELETE' }),
+};
 
-  if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-  }
+export const dashboardApi = {
+  get: () => authenticatedRequest<DashboardResponse>('/dashboard'),
+  getRenewals: () => authenticatedRequest<RenewalsResponse>('/dashboard/renewals'),
+  getScore: () => authenticatedRequest<ScoreDetailResponse>('/dashboard/score'),
+};
 
-  if (options.accessToken) {
-    headers.Authorization = `Bearer ${options.accessToken}`;
-  }
+export const cancellationApi = {
+  open: (subscriptionId: string) =>
+    authenticatedRequest<CancellationDestinationResponse>(
+      `/subscriptions/${subscriptionId}/cancel/open`,
+      { method: 'POST', body: {} },
+    ),
+  confirm: (
+    subscriptionId: string,
+    body: { eventId: string; result: 'cancelled' | 'not_cancelled' | 'unknown' },
+  ) =>
+    authenticatedRequest<CancelConfirmResponse>(
+      `/subscriptions/${subscriptionId}/cancel/confirm`,
+      { method: 'POST', body },
+    ),
+};
 
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new ApiClientError(response.status, data as ApiErrorBody);
-  }
-
-  return data as T;
-}
-
-export const authApi = {
-  register: (body: { email: string; password: string; displayName?: string }) =>
-    apiRequest<AuthResponse>('/auth/register', { method: 'POST', body }),
-  login: (body: { email: string; password: string }) =>
-    apiRequest<AuthResponse>('/auth/login', { method: 'POST', body }),
-  refresh: (body: { refreshToken: string }) =>
-    apiRequest<AuthResponse>('/auth/refresh', { method: 'POST', body }),
-  logout: (accessToken: string, refreshToken: string) =>
-    apiRequest<void>('/auth/logout', {
-      method: 'POST',
-      body: { refreshToken },
-      accessToken,
-    }),
-  me: (accessToken: string) => apiRequest<AuthResponse['user']>('/me', { accessToken }),
+export type {
+  PlanPublic,
+  ProviderPublic,
+  SubscriptionPublic,
+  DashboardResponse,
+  RenewalsResponse,
+  ScoreDetailResponse,
 };

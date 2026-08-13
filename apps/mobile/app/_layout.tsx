@@ -1,10 +1,25 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  addNotificationResponseListener,
+  syncPushTokenWithApi,
+} from '@/lib/push-notifications';
+import { openSubscriptionDetail } from '@/lib/navigation';
+import { useAppColorScheme } from '@/lib/use-app-color-scheme';
+import { ThemeProvider } from '@/lib/theme-context';
+import { bindAnalyticsAppState } from '@/lib/analytics';
+import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationListener';
 import { useAuthStore } from '@/store/auth-store';
+
+SplashScreen.preventAutoHideAsync().catch(() => {
+  // Expo Go resume — ignore if already prevented
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,24 +32,56 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
+  const colorScheme = useAppColorScheme();
 
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
 
+  useEffect(() => {
+    if (!isHydrated) return;
+    void SplashScreen.hideAsync();
+    if (useAuthStore.getState().accessToken) {
+      void syncPushTokenWithApi();
+    }
+  }, [isHydrated]);
+
+  useEffect(() => {
+    const subscription = addNotificationResponseListener((subscriptionId) => {
+      openSubscriptionDetail(subscriptionId, 'notification');
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void hydrate();
+      }
+    });
+    return () => subscription.remove();
+  }, [hydrate]);
+
+  useEffect(() => {
+    return bindAnalyticsAppState();
+  }, []);
+
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="onboarding" />
-            <Stack.Screen name="auth" />
-            <Stack.Screen name="(tabs)" />
-          </Stack>
+          <ThemeProvider>
+            <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+            <AnalyticsNavigationListener />
+            <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+          </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

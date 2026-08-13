@@ -1,13 +1,15 @@
 import { BlurView } from 'expo-blur';
-import { useColorScheme, StyleSheet, View, type ViewProps } from 'react-native';
-import { colors, glass, radius } from '@/lib/theme';
+import { StyleSheet, View, type ViewProps } from 'react-native';
+import { glass, radius } from '@/lib/theme';
+import { useAppColorScheme } from '@/lib/use-app-color-scheme';
 
 interface GlassCardProps extends ViewProps {
   children: React.ReactNode;
+  contentPadding?: number;
 }
 
-export function GlassCard({ children, style, ...props }: GlassCardProps) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+export function GlassCard({ children, style, contentPadding = 16, ...props }: GlassCardProps) {
+  const scheme = useAppColorScheme();
   const glassStyle = glass[scheme];
 
   return (
@@ -26,7 +28,7 @@ export function GlassCard({ children, style, ...props }: GlassCardProps) {
       {...props}
     >
       <BlurView intensity={scheme === 'dark' ? 28 : 24} tint={scheme}>
-        <View style={[styles.inner, { backgroundColor: glassStyle.backgroundColor }]}>
+        <View style={[styles.inner, { padding: contentPadding, backgroundColor: glassStyle.backgroundColor }]}>
           {children}
         </View>
       </BlurView>
@@ -42,5 +44,5 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 2,
   },
-  inner: { padding: 16 },
+  inner: {},
 });

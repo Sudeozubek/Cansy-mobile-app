@@ -11,6 +11,10 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:8081'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().int().positive().default(10),
   OPENAI_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  NVIDIA_API_KEY: z.string().optional(),
+  NVIDIA_API_BASE_URL: z.string().url().default('https://integrate.api.nvidia.com/v1'),
+  NVIDIA_MODEL: z.string().default('meta/llama-3.1-8b-instruct'),
 });
 
 export type ApiEnv = z.infer<typeof envSchema> & {

@@ -89,6 +89,51 @@ export function calculateCansyScore(input: CansyScoreInput): number {
   return Math.max(0, Math.min(100, score));
 }
 
+/** Human-readable factors behind a subscription score (Turkish UI copy). */
+export function getCansyScoreReasons(input: CansyScoreInput): string[] {
+  const reasons: string[] = [];
+  const monthly = toMonthlyAmount(input.amount, input.cycle);
+
+  if (input.portfolioMonthlyTotal > 0) {
+    const share = monthly / input.portfolioMonthlyTotal;
+    if (share > 0.35) {
+      reasons.push('Toplam harcamanın büyük bir payını oluşturuyor.');
+    } else if (share > 0.2) {
+      reasons.push('Aylık bütçende önemli bir paya sahip.');
+    } else if (share > 0.1) {
+      reasons.push('Harcamalarının anlamlı bir kısmını oluşturuyor.');
+    }
+  }
+
+  if (input.cycle === 'weekly') {
+    reasons.push('Haftalık faturalandırma daha sık yenileme demek.');
+  }
+
+  if (input.recentPriceIncreasePercent !== undefined) {
+    if (input.recentPriceIncreasePercent >= 20) {
+      reasons.push('Son dönemde belirgin fiyat artışı var.');
+    } else if (input.recentPriceIncreasePercent >= 10) {
+      reasons.push('Yakın zamanda fiyat artışı yapıldı.');
+    }
+  }
+
+  if (input.daysUntilRenewal <= 3) {
+    reasons.push('Yenileme 3 gün içinde.');
+  } else if (input.daysUntilRenewal <= 7) {
+    reasons.push('Yenileme bir hafta içinde.');
+  }
+
+  if (input.userMarkedForReview) {
+    reasons.push('İnceleme için işaretlendi.');
+  }
+
+  if (reasons.length === 0) {
+    reasons.push('Dengeli görünüyor.');
+  }
+
+  return reasons;
+}
+
 export function getCansyScoreLabel(band: CansyScoreBand): string {
   switch (band) {
     case 'good':

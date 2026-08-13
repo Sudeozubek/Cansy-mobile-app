@@ -57,18 +57,18 @@ export const colors = {
 
     bg: '#0C1222',
     surface: 'rgba(26,35,64,0.65)',
-    surfaceSolid: '#1A2340',
+    surfaceSolid: '#243052',
     borderGlass: 'rgba(165,180,252,0.12)',
-    border: 'rgba(129,140,248,0.1)',
+    border: 'rgba(165,180,252,0.2)',
     ink: '#F3F4F6',
-    inkNavy: '#E0E7FF',
-    inkSecondary: '#9CA3AF',
-    inkTertiary: '#6B7280',
+    inkNavy: '#EEF2FF',
+    inkSecondary: '#C5CDD8',
+    inkTertiary: '#94A3B8',
 
-    shadowGlass: 'rgba(0,0,0,0.2)',
-    atmosphereIndigo: 'rgba(79,70,229,0.06)',
-    atmosphereLavender: 'rgba(165,180,252,0.05)',
-    atmosphereCyan: 'rgba(103,232,249,0.03)',
+    shadowGlass: 'rgba(0,0,0,0.35)',
+    atmosphereIndigo: 'rgba(129,140,248,0.08)',
+    atmosphereLavender: 'rgba(165,180,252,0.06)',
+    atmosphereCyan: 'rgba(103,232,249,0.04)',
   },
 } as const;
 

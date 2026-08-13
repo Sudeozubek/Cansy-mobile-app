@@ -1,9 +1,10 @@
-import { useColorScheme, View, type ViewProps } from 'react-native';
-import { colors } from '@/lib/theme';
+import { View, type ViewProps } from 'react-native';
+import { colors as colorTokens } from '@/lib/theme';
+import { useAppColorScheme } from '@/lib/use-app-color-scheme';
 
 export function AtmosphereBackground({ style, ...props }: ViewProps) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const palette = colors[scheme];
+  const scheme = useAppColorScheme();
+  const palette = colorTokens[scheme];
 
   return (
     <View

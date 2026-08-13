@@ -8,11 +8,14 @@ export function errorHandler(
   reply: FastifyReply,
 ) {
   if (error instanceof ZodError) {
+    const fieldErrors = error.flatten().fieldErrors as Record<string, string[]>;
+    const firstMessage = Object.values(fieldErrors).flat().find(Boolean);
+
     return reply.status(400).send({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Geçersiz istek.',
-        details: error.flatten().fieldErrors as Record<string, string[]>,
+        message: firstMessage ?? 'Geçersiz istek.',
+        details: fieldErrors,
       },
     });
   }

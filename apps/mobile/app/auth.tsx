@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ApiClientError } from '@/lib/api-client';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { PasswordStrengthMeter } from '@/components/PasswordStrengthMeter';
 import { PrimaryButton } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
+import { sanitizePersonNameInput } from '@cansy/validation';
+import { resolveAuthErrorMessage, validateAuthForm } from '@/lib/auth-errors';
 import { t } from '@/lib/i18n';
 import { colors, typography } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
@@ -19,24 +21,39 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setFormError(null);
+  };
 
   const handleSubmit = async () => {
+    const validationError = validateAuthForm(
+      mode,
+      email,
+      password,
+      mode === 'register' ? { firstName, lastName } : undefined,
+    );
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
     setLoading(true);
+    setFormError(null);
     try {
       if (mode === 'login') {
         await login(email.trim(), password);
       } else {
-        await register(email.trim(), password, displayName.trim() || undefined);
+        await register(email.trim(), password, firstName.trim(), lastName.trim());
       }
       router.replace('/(tabs)/home');
     } catch (error) {
-      const message =
-        error instanceof ApiClientError
-          ? error.message
-          : 'Bir hata oluştu. Lütfen tekrar dene.';
-      Alert.alert('Cansy', message);
+      setFormError(resolveAuthErrorMessage(error, t.auth.errorGeneric));
     } finally {
       setLoading(false);
     }
@@ -48,7 +65,7 @@ export default function AuthScreen() {
 
       <View style={styles.tabs}>
         {(['login', 'register'] as const).map((tab) => (
-          <Pressable key={tab} onPress={() => setMode(tab)} style={styles.tabButton}>
+          <Pressable key={tab} onPress={() => switchMode(tab)} style={styles.tabButton}>
             <Text style={[styles.tabLabel, mode === tab && styles.tabLabelActive]}>
               {tab === 'login' ? t.auth.loginTab : t.auth.registerTab}
             </Text>
@@ -58,27 +75,51 @@ export default function AuthScreen() {
 
       <GlassCard>
         {mode === 'register' ? (
-          <TextField
-            label={t.auth.displayName}
-            value={displayName}
-            onChangeText={setDisplayName}
-            autoComplete="name"
-          />
+          <>
+            <TextField
+              label={t.auth.firstName}
+              value={firstName}
+              onChangeText={(value) => {
+                setFirstName(sanitizePersonNameInput(value));
+                setFormError(null);
+              }}
+              autoComplete="given-name"
+            />
+            <TextField
+              label={t.auth.lastName}
+              value={lastName}
+              onChangeText={(value) => {
+                setLastName(sanitizePersonNameInput(value));
+                setFormError(null);
+              }}
+              autoComplete="family-name"
+            />
+          </>
         ) : null}
         <TextField
           label={t.auth.email}
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => {
+            setEmail(value);
+            setFormError(null);
+          }}
           keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
           autoComplete="email"
         />
         <TextField
           label={t.auth.password}
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => {
+            setPassword(value);
+            setFormError(null);
+          }}
           secureTextEntry
           autoComplete={mode === 'login' ? 'password' : 'new-password'}
         />
+        {mode === 'register' ? <PasswordStrengthMeter password={password} /> : null}
+        {formError ? <Text style={styles.formError}>{formError}</Text> : null}
         <PrimaryButton
           label={mode === 'login' ? t.auth.login : t.auth.register}
           onPress={() => void handleSubmit()}
@@ -129,6 +170,12 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   tabLabelActive: { color: colors.light.indigo },
+  formError: {
+    marginBottom: 12,
+    fontSize: typography.caption.fontSize,
+    color: colors.light.danger,
+    lineHeight: 18,
+  },
   trust: {
     marginTop: 16,
     textAlign: 'center',

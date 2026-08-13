@@ -1,18 +1,63 @@
+import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
-import { colors } from '@/lib/theme';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/lib/i18n';
+import { useTheme } from '@/lib/use-theme';
+
+const TAB_BAR_HEIGHT = 68;
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const { colors, scheme, isDark } = useTheme();
+  const bottomOffset = Math.max(insets.bottom, 12);
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.light.indigo,
-        tabBarInactiveTintColor: colors.light.inkTertiary,
-        tabBarStyle: styles.tabBar,
+        tabBarActiveTintColor: colors.indigo,
+        tabBarInactiveTintColor: colors.inkSecondary,
+        tabBarStyle: {
+          position: 'absolute',
+          left: 16,
+          right: 16,
+          bottom: bottomOffset,
+          height: TAB_BAR_HEIGHT,
+          borderRadius: 28,
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
+          overflow: 'visible',
+          elevation: 24,
+          shadowColor: isDark ? '#000000' : colors.indigo,
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: isDark ? 0.45 : 0.12,
+          shadowRadius: 24,
+          zIndex: 100,
+        },
         tabBarLabelStyle: styles.tabLabel,
+        tabBarBackground: () => (
+          <View style={[StyleSheet.absoluteFill, styles.tabBarClip]}>
+            {Platform.OS === 'ios' ? (
+              <BlurView
+                intensity={isDark ? 48 : 72}
+                tint={isDark ? 'dark' : 'light'}
+                style={StyleSheet.absoluteFill}
+              />
+            ) : null}
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  backgroundColor: isDark ? 'rgba(26,35,64,0.94)' : 'rgba(255,255,255,0.92)',
+                  borderWidth: 1,
+                  borderColor: colors.borderGlass,
+                },
+              ]}
+            />
+          </View>
+        ),
       }}
     >
       <Tabs.Screen
@@ -29,7 +74,7 @@ export default function TabsLayout() {
         options={{
           title: t.tabs.subscriptions,
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list-outline" size={size} color={color} />
+            <Ionicons name="grid-outline" size={size} color={color} />
           ),
         }}
       />
@@ -38,7 +83,16 @@ export default function TabsLayout() {
         options={{
           title: t.tabs.add,
           tabBarIcon: () => (
-            <View style={styles.addButton}>
+            <View
+              style={[
+                styles.addButton,
+                {
+                  backgroundColor: colors.indigo,
+                  borderColor: isDark ? colors.borderGlass : colors.lavenderSoft,
+                  shadowColor: colors.indigo,
+                },
+              ]}
+            >
               <Ionicons name="add" size={24} color="#FFFFFF" />
             </View>
           ),
@@ -58,7 +112,7 @@ export default function TabsLayout() {
         options={{
           title: t.tabs.settings,
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size} color={color} />
+            <Ionicons name="person-outline" size={size} color={color} />
           ),
         }}
       />
@@ -67,30 +121,26 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabBar: {
-    position: 'absolute',
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 24,
-    height: 64,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderTopWidth: 0,
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    elevation: 8,
+  tabBarClip: {
+    borderRadius: 28,
+    overflow: 'hidden',
   },
-  tabLabel: { fontSize: 11, fontWeight: '500', marginBottom: 6 },
+  tabLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginBottom: 6,
+  },
   addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.light.indigo,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginTop: -18,
     borderWidth: 3,
-    borderColor: colors.light.lavenderSoft,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
   },
 });

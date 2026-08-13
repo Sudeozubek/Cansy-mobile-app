@@ -169,6 +169,17 @@ Do NOT build:
 - Enterprise multi-tenant
 - Usage tracking without data
 - Payment method display in UI
+- **Consumer admin UI inside mobile** (use web admin — [07-ADMIN-PANEL.md](./07-ADMIN-PANEL.md))
+
+---
+
+## Post-MVP: Admin Panel
+
+Internal **web** dashboard in the same monorepo (`apps/admin`), not a separate repo. Shares API + packages with mobile.
+
+Includes: user lifecycle (register, last login, inactivity tiers), engagement analytics, multi-channel notifications (push → email → SMS), support tickets, LLM config UI, full sidebar ops modules.
+
+Scope and phases: [07-ADMIN-PANEL.md](./07-ADMIN-PANEL.md).
 
 ---
 

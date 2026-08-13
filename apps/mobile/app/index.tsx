@@ -1,12 +1,12 @@
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { t } from '@/lib/i18n';
 import { colors, typography } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
 
 export default function SplashScreen() {
-  const { isHydrated, hasCompletedOnboarding, accessToken } = useAuthStore();
+  const { isHydrated, hasCompletedOnboarding, accessToken, refreshToken } = useAuthStore();
 
   if (!isHydrated) {
     return (
@@ -22,7 +22,7 @@ export default function SplashScreen() {
     return <Redirect href="/onboarding" />;
   }
 
-  if (!accessToken) {
+  if (!accessToken || !refreshToken) {
     return <Redirect href="/auth" />;
   }
 
@@ -31,6 +31,7 @@ export default function SplashScreen() {
 
 const styles = StyleSheet.create({
   center: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,

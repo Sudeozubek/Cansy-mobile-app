@@ -5,6 +5,7 @@ import {
   daysUntil,
   getCountdownUrgency,
   getCansyScoreBand,
+  getCansyScoreReasons,
   toMonthlyAmount,
 } from './money.js';
 
@@ -65,5 +66,27 @@ describe('calculateCansyScore', () => {
       userMarkedForReview: true,
     });
     expect(marked).toBeLessThan(base);
+  });
+});
+
+describe('getCansyScoreReasons', () => {
+  it('returns default reason for balanced subscription', () => {
+    const reasons = getCansyScoreReasons({
+      amount: 99,
+      cycle: 'monthly',
+      portfolioMonthlyTotal: 1000,
+      daysUntilRenewal: 20,
+    });
+    expect(reasons).toContain('Dengeli görünüyor.');
+  });
+
+  it('flags imminent renewal', () => {
+    const reasons = getCansyScoreReasons({
+      amount: 99,
+      cycle: 'monthly',
+      portfolioMonthlyTotal: 1000,
+      daysUntilRenewal: 2,
+    });
+    expect(reasons).toContain('Yenileme 3 gün içinde.');
   });
 });

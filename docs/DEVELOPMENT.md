@@ -29,9 +29,29 @@ npm run db:migrate
 # 4. Start API (terminal 1)
 npm run dev:api
 
-# 5. Start mobile (terminal 2)
+# 5. Start mobile (terminal 2) — iOS Simulator için localhost kullanır (reload için önemli)
 npm run dev:mobile
+# veya cache temiz: npm run dev:mobile:clear
+# fiziksel cihaz (QR): npm run dev:mobile:lan
 ```
+
+## Mobile reload sorunları
+
+**Belirti:** Terminalde `r` veya “Reloading apps” görünüyor ama simülatörde hiçbir şey değişmiyor.
+
+**Neden:** Metro bazen LAN IP (`exp://192.168.x.x`) ile açılır; iOS Simulator’da Fast Refresh / reload bu yüzden kopabilir.
+
+**Çözüm:**
+
+1. Metro’yu durdur (`Ctrl+C`)
+2. `npm run dev:mobile:clear` çalıştır (varsayılan: `--localhost`)
+3. QR’da `exp://127.0.0.1:8081` veya `localhost` görmelisin — `192.168.x.x` değil
+4. Simülatörde **Cmd+R** ile de reload dene
+5. Hâlâ olmazsa: Expo Go’yu simülatörde kapat → terminalde `i` ile yeniden aç
+
+**Yanlış komut:** `expo start clear` — geçersiz. Doğrusu: `expo start --clear` veya `npm run dev:mobile:clear`.
+
+**Monorepo paketleri** (`@cansy/domain` vb.) değiştiyse önce `npm run build -w @cansy/domain` — `dev:mobile` bunu otomatik yapar.
 
 ## Supabase connection notes
 

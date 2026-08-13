@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { touchLastSeen } from '../lib/track-last-seen.js';
 
 export async function authenticate(
   request: FastifyRequest,
@@ -11,4 +12,6 @@ export async function authenticate(
       error: { code: 'UNAUTHORIZED', message: 'Oturum geçersiz veya süresi dolmuş.' },
     });
   }
+
+  void touchLastSeen(request.user.sub);
 }

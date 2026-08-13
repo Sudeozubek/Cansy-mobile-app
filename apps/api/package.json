@@ -14,20 +14,30 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@cansy/ai": "*",
     "@cansy/config": "*",
     "@cansy/domain": "*",
     "@cansy/shared-types": "*",
     "@cansy/validation": "*",
     "@fastify/cors": "^10.0.2",
     "@fastify/jwt": "^9.0.4",
+    "@fastify/multipart": "^9.0.3",
     "@fastify/rate-limit": "^10.2.2",
     "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "^6.3.1",
+    "dotenv": "^16.6.1",
     "fastify": "^5.2.1",
     "fastify-plugin": "^5.0.1",
+    "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "^5.6.205",
+    "pg-boss": "^10.4.2",
     "zod": "^3.24.1"
   },
   "devDependencies": {

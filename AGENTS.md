@@ -15,6 +15,8 @@
 | [docs/04-CODING-RULES.md](docs/04-CODING-RULES.md) | TypeScript, testing, security, patterns |
 | [docs/05-SCREENS-AND-FLOWS.md](docs/05-SCREENS-AND-FLOWS.md) | Screen list, navigation, user flows |
 | [docs/06-DO-NOT.md](docs/06-DO-NOT.md) | Hard constraints — product, design, tech |
+| [docs/07-ADMIN-PANEL.md](docs/07-ADMIN-PANEL.md) | Internal web admin — scope, monorepo, phases |
+| [docs/08-PROGRESS.md](docs/08-PROGRESS.md) | **Oturum ilerlemesi** — yapılanlar, kalan işler |
 | [design/VISUAL_DESIGN_v4.md](design/VISUAL_DESIGN_v4.md) | Full visual spec (source of truth) |
 | [design/theme.ts](design/theme.ts) | Design tokens for React Native |
 | [design/mockups/](design/mockups/) | v4 screen reference images |
@@ -56,6 +58,7 @@ Do **NOT** use FastAPI, Python backend, Redis (unless proven necessary), microse
 cansy/
 ├── apps/mobile/          # Expo app
 ├── apps/api/             # Fastify API + Prisma
+├── apps/admin/           # Web admin (Phase 6 — post-MVP)
 ├── packages/
 │   ├── shared-types/
 │   ├── validation/       # Zod schemas
@@ -104,9 +107,10 @@ cansy/
 | 2 | Provider catalog, manual add, list, detail, dashboard |
 | 3 | Cancellation router, savings, Cansy Score, push reminders |
 | 4 | PDF/image import, AI extraction, import review |
-| 5 | Polish, i18n, dark mode, analytics, store readiness |
+| 5 | Polish, i18n, dark mode, analytics **instrumentation**, store readiness; `User` lifecycle fields |
+| 6 | **Web admin** (`apps/admin`) — full ops platform — see [docs/07-ADMIN-PANEL.md](docs/07-ADMIN-PANEL.md) |
 
-Build phase by phase. Do not skip foundations.
+Build phase by phase. Do not skip foundations. **Do not start `apps/admin` before Phase 5 MVP is complete** (schema prep in Phase 5 is OK).
 
 ---
 

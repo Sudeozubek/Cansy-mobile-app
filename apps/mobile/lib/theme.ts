@@ -1,1 +1,7 @@
-export * from '../../../design/theme';
+export {
+  colors,
+  glass,
+  motion,
+  radius,
+  typography,
+} from '../../../design/theme';
