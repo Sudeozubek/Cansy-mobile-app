@@ -16,6 +16,7 @@
 | [docs/05-SCREENS-AND-FLOWS.md](docs/05-SCREENS-AND-FLOWS.md) | Screen list, navigation, user flows |
 | [docs/06-DO-NOT.md](docs/06-DO-NOT.md) | Hard constraints — product, design, tech |
 | [docs/07-ADMIN-PANEL.md](docs/07-ADMIN-PANEL.md) | Internal web admin — scope, monorepo, phases |
+| [docs/08-PROGRESS.md](docs/08-PROGRESS.md) | **Oturum ilerlemesi** — yapılanlar, kalan işler |
 | [design/VISUAL_DESIGN_v4.md](design/VISUAL_DESIGN_v4.md) | Full visual spec (source of truth) |
 | [design/theme.ts](design/theme.ts) | Design tokens for React Native |
 | [design/mockups/](design/mockups/) | v4 screen reference images |
