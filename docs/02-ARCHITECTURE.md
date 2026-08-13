@@ -9,6 +9,7 @@
 | Layer | Technology | Notes |
 |-------|------------|-------|
 | Mobile | React Native + Expo + TypeScript | Expo Router for navigation |
+| Admin | Next.js or Vite + React + TypeScript | Internal web only — Phase 6 |
 | State | TanStack Query + Zustand | Server state + light client state |
 | Storage | Expo Secure Store | Auth tokens |
 | Notifications | Expo Notifications | Push in MVP |
@@ -42,6 +43,7 @@ cansy/
 │       ├── src/
 │       │   ├── modules/
 │       │   │   ├── auth/
+│       │   │   ├── admin/       # Phase 6 — role-gated ops
 │       │   │   ├── subscriptions/
 │       │   │   ├── providers/
 │       │   │   ├── imports/
@@ -57,6 +59,11 @@ cansy/
 │       └── prisma/
 │           ├── schema.prisma
 │           └── migrations/
+│   │
+│   └── admin/                   # Phase 6 — internal web dashboard
+│       ├── app/                 # Pages / routes
+│       ├── components/
+│       └── lib/                 # API client, auth
 │
 ├── packages/
 │   ├── shared-types/
@@ -83,13 +90,20 @@ cansy/
 │  Dashboard / Subscriptions / Import │
 │  Notifications / Settings / Profile │
 └──────────────────┬──────────────────┘
-                   │ HTTPS REST
+                   │ HTTPS REST (user JWT)
+                   │
+┌──────────────────┴──────────────────┐
+│         Web Admin (Phase 6)         │
+│  Users · Tickets · LLM settings     │
+└──────────────────┬──────────────────┘
+                   │ HTTPS REST (admin JWT)
                    ▼
 ┌─────────────────────────────────────┐
 │      Node.js + Fastify API          │
 │  Auth · Subscriptions · Catalog     │
 │  Import · Reminders · Cancellation  │
 │  Savings · Cansy Score · AI         │
+│  Admin/* (role-gated)               │
 └───────────┬──────────────┬──────────┘
             │              │
             ▼              ▼
@@ -315,4 +329,5 @@ Raw documents should be disposable. Backend works with structured data.
 2. **Core** — Catalog, manual add, list, detail, dashboard
 3. **Action** — Cancellation router, savings, Cansy Score, reminders
 4. **Import** — PDF, image, AI extraction, review UI
-5. **Polish** — Animations, dark mode, i18n, analytics, store readiness
+5. **Polish** — Animations, dark mode, i18n, **analytics instrumentation** (sessions, screen views, login events), store readiness; schema prep for `User.role`, lifecycle fields
+6. **Admin** — `apps/admin` full ops web panel — see [07-ADMIN-PANEL.md](./07-ADMIN-PANEL.md)
