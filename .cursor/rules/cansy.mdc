@@ -1,0 +1,30 @@
+---
+description: Cansy project rules — read AGENTS.md and docs/ before any implementation
+globs:
+alwaysApply: true
+---
+
+# Cansy Development Rules
+
+You are building **Cansy** — a privacy-first subscription manager.
+
+## Before writing code
+
+1. Read [AGENTS.md](../AGENTS.md)
+2. Read the relevant doc in `docs/` for your task
+3. Check [docs/06-DO-NOT.md](../docs/06-DO-NOT.md) for hard constraints
+4. Reference mockups in `design/mockups/v4-*.png`
+5. Use tokens from `design/theme.ts` — never hardcode colors
+
+## Non-negotiables
+
+- **Stack:** Expo + Fastify + PostgreSQL + Prisma + TypeScript strict
+- **Design:** v4 indigo soft-glass — NOT electric blue, NOT wellness green/coral
+- **AI:** extract only → validate → user confirms → save
+- **Math:** money, dates, Cansy Score, savings = deterministic code with tests
+- **Language:** Turkish UI default, i18n externalized
+- **Privacy:** no bank/email OAuth, no usage claims without data
+
+## Scope
+
+Do not add MVP features outside `docs/01-PRODUCT.md` without user approval.
