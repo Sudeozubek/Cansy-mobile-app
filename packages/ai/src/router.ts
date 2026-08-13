@@ -1,3 +1,4 @@
+import { getFallbackProvider } from './fallback.js';
 import {
   resolveProviderForTask,
   type AICompleteOptions,
@@ -31,13 +32,32 @@ export class AIRouter {
       throw new Error(`AI provider "${providerId}" is not configured.`);
     }
 
-    const content = await provider.complete(messages, options);
+    try {
+      const content = await provider.complete(messages, options);
+      return {
+        content,
+        provider: providerId,
+        model: provider.model,
+        task,
+      };
+    } catch (error) {
+      const fallbackId = getFallbackProvider(providerId, error);
+      if (!fallbackId) {
+        throw error;
+      }
 
-    return {
-      content,
-      provider: providerId,
-      model: provider.model,
-      task,
-    };
+      const fallback = this.providers[fallbackId];
+      if (!fallback.isConfigured()) {
+        throw error;
+      }
+
+      const content = await fallback.complete(messages, options);
+      return {
+        content,
+        provider: fallbackId,
+        model: fallback.model,
+        task,
+      };
+    }
   }
 }

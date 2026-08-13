@@ -27,10 +27,12 @@ export default function AddScreen() {
           </GlassCard>
         </Pressable>
 
-        <GlassCard style={[styles.option, styles.disabled]}>
-          <Text style={styles.optionTitle}>{t.add.import}</Text>
-          <Text style={styles.optionHint}>{t.add.importHint}</Text>
-        </GlassCard>
+        <Pressable onPress={() => router.push('/(tabs)/add/import')}>
+          <GlassCard style={styles.option}>
+            <Text style={styles.optionTitle}>{t.add.import}</Text>
+            <Text style={styles.optionHint}>{t.add.importHint}</Text>
+          </GlassCard>
+        </Pressable>
       </SafeAreaView>
     </AtmosphereBackground>
   );
@@ -39,7 +41,6 @@ export default function AddScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, padding: 20, paddingBottom: 120 },
   option: { marginBottom: 12 },
-  disabled: { opacity: 0.55 },
   optionTitle: {
     fontSize: typography.body.fontSize,
     fontWeight: '600',

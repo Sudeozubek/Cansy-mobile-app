@@ -7,6 +7,7 @@ export type AITaskKind =
   | 'field_extract'
   | 'document_extract'
   | 'import_structured_extract'
+  | 'image_extract'
   | 'insight_text';
 
 export type AITaskTier = 'simple' | 'complex';
@@ -58,6 +59,7 @@ export const SIMPLE_TASKS: readonly AITaskKind[] = [
 export const COMPLEX_TASKS: readonly AITaskKind[] = [
   'document_extract',
   'import_structured_extract',
+  'image_extract',
   'insight_text',
 ] as const;
 

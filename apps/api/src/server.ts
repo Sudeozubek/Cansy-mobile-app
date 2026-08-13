@@ -1,3 +1,4 @@
+import './load-env.js';
 import { loadApiEnv } from '@cansy/config';
 import { buildApp } from './app.js';
 import { startJobWorkers } from './jobs/start-workers.js';

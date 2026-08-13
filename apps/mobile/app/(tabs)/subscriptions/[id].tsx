@@ -12,13 +12,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import type { CancellationDestinationResponse } from '@cansy/shared-types';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { CancellationSheet } from '@/components/CancellationSheet';
-import { DangerButton, GhostButton } from '@/components/ui/Button';
+import { DangerButton, GhostButton, PrimaryButton } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { TextField } from '@/components/ui/TextField';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { formatMoney, formatRenewalLabel } from '@/lib/format';
 import { useCancelSubscription } from '@/lib/hooks/use-cancellation';
-import { useDeleteSubscription, useSubscription } from '@/lib/hooks/use-subscriptions';
+import {
+  useDeleteSubscription,
+  useSubscription,
+  useUpdateSubscription,
+} from '@/lib/hooks/use-subscriptions';
 import { ApiClientError } from '@/lib/api-client';
 import { colors, typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
@@ -27,9 +32,13 @@ export default function SubscriptionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, isLoading, refetch } = useSubscription(id ?? '');
   const deleteSubscription = useDeleteSubscription();
+  const updateSubscription = useUpdateSubscription(id ?? '');
   const { open, confirm } = useCancelSubscription(id ?? '');
   const [sheetVisible, setSheetVisible] = useState(false);
   const [cancelData, setCancelData] = useState<CancellationDestinationResponse | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [amountInput, setAmountInput] = useState('');
+  const [renewalInput, setRenewalInput] = useState('');
 
   const handleDelete = () => {
     Alert.alert('Cansy', t.subscriptions.deleteConfirm, [
@@ -123,6 +132,35 @@ export default function SubscriptionDetailScreen() {
 
   const isCancelled = data.status === 'cancelled';
 
+  const startEditing = () => {
+    setAmountInput(String(data.amount));
+    setRenewalInput(data.nextRenewalDate.slice(0, 10));
+    setEditing(true);
+  };
+
+  const handleSave = () => {
+    const amount = Number(amountInput.replace(',', '.'));
+    if (!Number.isFinite(amount) || amount <= 0) {
+      Alert.alert('Cansy', 'Geçerli bir tutar gir.');
+      return;
+    }
+
+    void updateSubscription
+      .mutateAsync({
+        amount,
+        nextRenewalDate: renewalInput,
+      })
+      .then(() => {
+        setEditing(false);
+        void refetch();
+      })
+      .catch((error) => {
+        const message =
+          error instanceof ApiClientError ? error.message : 'Güncelleme başarısız.';
+        Alert.alert('Cansy', message);
+      });
+  };
+
   return (
     <AtmosphereBackground>
       <SafeAreaView style={styles.safe}>
@@ -133,15 +171,51 @@ export default function SubscriptionDetailScreen() {
 
         <GlassCard>
           <DetailRow label="Plan" value={data.planName ?? '—'} />
-          <DetailRow label="Tutar" value={formatMoney(data.amount, data.currency)} />
-          <DetailRow label="Döngü" value={data.billingCycle} />
-          <DetailRow label="Yenileme" value={formatRenewalLabel(data.daysUntilRenewal)} />
+          {editing ? (
+            <>
+              <TextField
+                label={t.subscriptions.amountLabel}
+                value={amountInput}
+                onChangeText={setAmountInput}
+                keyboardType="decimal-pad"
+              />
+              <TextField
+                label={t.subscriptions.renewalLabel}
+                value={renewalInput}
+                onChangeText={setRenewalInput}
+                autoCapitalize="none"
+              />
+            </>
+          ) : (
+            <>
+              <DetailRow label="Tutar" value={formatMoney(data.amount, data.currency)} />
+              <DetailRow label="Döngü" value={data.billingCycle} />
+              <DetailRow label="Yenileme" value={formatRenewalLabel(data.daysUntilRenewal)} />
+            </>
+          )}
           {data.cansScore !== null ? (
             <DetailRow label="Cansy Score" value={String(data.cansScore)} />
           ) : null}
         </GlassCard>
 
-        {!isCancelled ? (
+        {!isCancelled && !editing ? (
+          <GhostButton
+            label={t.subscriptions.edit}
+            onPress={startEditing}
+            style={styles.action}
+          />
+        ) : null}
+
+        {!isCancelled && editing ? (
+          <PrimaryButton
+            label={t.subscriptions.saveChanges}
+            onPress={handleSave}
+            loading={updateSubscription.isPending}
+            style={styles.action}
+          />
+        ) : null}
+
+        {!isCancelled && !editing ? (
           <DangerButton
             label={t.subscriptions.cancel}
             onPress={() => void handleCancelPress()}

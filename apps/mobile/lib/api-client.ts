@@ -30,6 +30,8 @@ export const subscriptionsApi = {
   get: (id: string) => authenticatedRequest<SubscriptionPublic>(`/subscriptions/${id}`),
   create: (body: Record<string, unknown>) =>
     authenticatedRequest<SubscriptionPublic>('/subscriptions', { method: 'POST', body }),
+  update: (id: string, body: Record<string, unknown>) =>
+    authenticatedRequest<SubscriptionPublic>(`/subscriptions/${id}`, { method: 'PATCH', body }),
   delete: (id: string) =>
     authenticatedRequest<void>(`/subscriptions/${id}`, { method: 'DELETE' }),
 };

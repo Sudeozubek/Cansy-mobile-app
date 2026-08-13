@@ -7,13 +7,9 @@ interface RequestOptions {
   body?: unknown;
 }
 
-export async function authenticatedRequest<T>(
-  path: string,
-  options: RequestOptions = {},
+export async function withAuthRetry<T>(
+  request: (accessToken: string) => Promise<T>,
 ): Promise<T> {
-  const attempt = async (accessToken: string) =>
-    apiRequest<T>(path, { ...options, accessToken });
-
   let accessToken = useAuthStore.getState().accessToken;
   if (!accessToken) {
     throw new ApiClientError(401, {
@@ -22,19 +18,26 @@ export async function authenticatedRequest<T>(
   }
 
   try {
-    return await attempt(accessToken);
+    return await request(accessToken);
   } catch (error) {
     if (error instanceof ApiClientError && error.status === 401) {
       const refreshed = await useAuthStore.getState().refreshSession();
       if (refreshed) {
         accessToken = useAuthStore.getState().accessToken;
         if (accessToken) {
-          return await attempt(accessToken);
+          return await request(accessToken);
         }
       }
     }
     throw error;
   }
+}
+
+export async function authenticatedRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  return withAuthRetry((accessToken) => apiRequest<T>(path, { ...options, accessToken }));
 }
 
 export type { ApiErrorBody };

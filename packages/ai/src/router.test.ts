@@ -69,4 +69,55 @@ describe('AIRouter', () => {
     expect(complex.provider).toBe('openai');
     expect(complex.content).toBe('{"ok":true}');
   });
+
+  it('falls back to NVIDIA when OpenAI reports no credits', async () => {
+    const openai = {
+      id: 'openai' as const,
+      model: 'gpt-test',
+      isConfigured: () => true,
+      complete: async () => {
+        throw new Error(
+          'You have no credits remaining. Add credits at https://platform.openai.com/settings/organization/billing/.',
+        );
+      },
+    };
+    const nvidia = {
+      id: 'nvidia' as const,
+      model: 'llama-test',
+      isConfigured: () => true,
+      complete: async () => '{"candidates":[]}',
+    };
+
+    const router = new AIRouter(config, { openai, nvidia });
+
+    const result = await router.complete('import_structured_extract', [
+      { role: 'user', content: 'extract' },
+    ]);
+
+    expect(result.provider).toBe('nvidia');
+    expect(result.content).toBe('{"candidates":[]}');
+  });
+
+  it('does not fall back to NVIDIA for non-billing OpenAI errors', async () => {
+    const openai = {
+      id: 'openai' as const,
+      model: 'gpt-test',
+      isConfigured: () => true,
+      complete: async () => {
+        throw new Error('Invalid JSON in request body');
+      },
+    };
+    const nvidia = {
+      id: 'nvidia' as const,
+      model: 'llama-test',
+      isConfigured: () => true,
+      complete: async () => '{"candidates":[]}',
+    };
+
+    const router = new AIRouter(config, { openai, nvidia });
+
+    await expect(
+      router.complete('import_structured_extract', [{ role: 'user', content: 'extract' }]),
+    ).rejects.toThrow('Invalid JSON in request body');
+  });
 });

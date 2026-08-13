@@ -45,3 +45,16 @@ export function useDeleteSubscription() {
     },
   });
 }
+
+export function useUpdateSubscription(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) => subscriptionsApi.update(id, body),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+      await queryClient.invalidateQueries({ queryKey: ['subscriptions', id] });
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}

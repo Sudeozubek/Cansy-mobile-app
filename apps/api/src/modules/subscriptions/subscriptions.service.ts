@@ -99,7 +99,7 @@ export class SubscriptionsService {
         cancellationMethod,
         cancellationUrl,
         notes: input.notes ?? null,
-        source: 'manual',
+        source: input.source ?? 'manual',
       },
       include: { provider: true, plan: true },
     });

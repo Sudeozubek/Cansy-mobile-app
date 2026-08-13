@@ -1,4 +1,4 @@
-import { BILLING_CYCLES, SUBSCRIPTION_STATUSES } from '@cansy/shared-types';
+import { BILLING_CYCLES, SUBSCRIPTION_SOURCES, SUBSCRIPTION_STATUSES } from '@cansy/shared-types';
 import { z } from 'zod';
 
 const isoDateSchema = z.string().datetime({ offset: true }).or(z.string().date());
@@ -14,6 +14,7 @@ export const createSubscriptionBodySchema = z
     startDate: isoDateSchema,
     nextRenewalDate: isoDateSchema,
     notes: z.string().trim().max(500).optional(),
+    source: z.enum(SUBSCRIPTION_SOURCES).optional(),
   })
   .refine((data) => data.providerId || data.customName, {
     message: 'Sağlayıcı veya özel isim gerekli.',
