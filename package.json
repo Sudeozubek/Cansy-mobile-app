@@ -20,7 +20,8 @@
     "db:migrate": "npm run db:migrate -w @cansy/api",
     "db:generate": "npm run db:generate -w @cansy/api",
     "db:seed": "npm run db:seed -w @cansy/api",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck:root": "tsc -b tsconfig.json --pretty false"
   },
   "engines": {
     "node": ">=20"

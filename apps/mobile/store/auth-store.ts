@@ -1,11 +1,16 @@
 import type { UserPublic } from '@cansy/shared-types';
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
-import { authApi } from '@/lib/api-client';
-
-const ACCESS_TOKEN_KEY = 'cansy.accessToken';
-const REFRESH_TOKEN_KEY = 'cansy.refreshToken';
-const ONBOARDING_KEY = 'cansy.onboardingComplete';
+import { authApi } from '@/lib/auth-api';
+import { ApiClientError } from '@/lib/api-request';
+import {
+  ACCESS_TOKEN_KEY,
+  clearAuthTokens,
+  ONBOARDING_KEY,
+  persistAuthTokens,
+  REFRESH_TOKEN_KEY,
+  restoreAuthSession,
+} from '@/lib/auth-session';
 
 interface AuthState {
   user: UserPublic | null;
@@ -14,6 +19,7 @@ interface AuthState {
   isHydrated: boolean;
   hasCompletedOnboarding: boolean;
   hydrate: () => Promise<void>;
+  refreshSession: () => Promise<boolean>;
   completeOnboarding: () => Promise<void>;
   resetOnboarding: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
@@ -29,6 +35,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   hasCompletedOnboarding: false,
 
   hydrate: async () => {
+    // Zaten oturum açıksa sadece token'ları doğrula (arka plan dönüşü)
+    const alreadyHydrated = get().isHydrated;
+    if (alreadyHydrated && get().accessToken) {
+      try {
+        const user = await authApi.me(get().accessToken!);
+        set({ user });
+      } catch (error) {
+        if (error instanceof ApiClientError && error.status === 401) {
+          await get().refreshSession();
+        }
+      }
+      return;
+    }
+
     try {
       const [accessToken, refreshToken, onboarding] = await Promise.all([
         SecureStore.getItemAsync(ACCESS_TOKEN_KEY),
@@ -37,25 +57,54 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       ]);
 
       set({
-        accessToken,
-        refreshToken,
         hasCompletedOnboarding: onboarding === 'true',
       });
 
-      if (accessToken) {
-        try {
-          const user = await authApi.me(accessToken);
-          set({ user });
-        } catch {
-          set({ user: null, accessToken: null, refreshToken: null });
-          await Promise.all([
-            SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
-            SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
-          ]);
-        }
+      if (!accessToken && !refreshToken) {
+        return;
+      }
+
+      const session = await restoreAuthSession(accessToken, refreshToken);
+
+      if (session) {
+        set({
+          user: session.user,
+          accessToken: session.tokens.accessToken,
+          refreshToken: session.tokens.refreshToken,
+        });
+        return;
+      }
+
+      // Refresh de başarısız — gerçekten oturum bitmiş
+      if (accessToken || refreshToken) {
+        await clearAuthTokens();
+        set({ user: null, accessToken: null, refreshToken: null });
       }
     } finally {
       set({ isHydrated: true });
+    }
+  },
+
+  refreshSession: async () => {
+    const { refreshToken } = get();
+    if (!refreshToken) return false;
+
+    try {
+      const result = await authApi.refresh({ refreshToken });
+      await persistAuthTokens(result.tokens);
+      set({
+        user: result.user,
+        accessToken: result.tokens.accessToken,
+        refreshToken: result.tokens.refreshToken,
+      });
+      return true;
+    } catch (error) {
+      // Sadece geçersiz refresh token'da çıkış yap
+      if (error instanceof ApiClientError && error.status === 401) {
+        await clearAuthTokens();
+        set({ user: null, accessToken: null, refreshToken: null });
+      }
+      return false;
     }
   },
 
@@ -71,10 +120,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (email, password) => {
     const result = await authApi.login({ email, password });
-    await Promise.all([
-      SecureStore.setItemAsync(ACCESS_TOKEN_KEY, result.tokens.accessToken),
-      SecureStore.setItemAsync(REFRESH_TOKEN_KEY, result.tokens.refreshToken),
-    ]);
+    await persistAuthTokens(result.tokens);
     set({
       user: result.user,
       accessToken: result.tokens.accessToken,
@@ -84,10 +130,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   register: async (email, password, displayName) => {
     const result = await authApi.register({ email, password, displayName });
-    await Promise.all([
-      SecureStore.setItemAsync(ACCESS_TOKEN_KEY, result.tokens.accessToken),
-      SecureStore.setItemAsync(REFRESH_TOKEN_KEY, result.tokens.refreshToken),
-    ]);
+    await persistAuthTokens(result.tokens);
     set({
       user: result.user,
       accessToken: result.tokens.accessToken,
@@ -104,14 +147,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // ignore network errors on logout
       }
     }
-    await Promise.all([
-      SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
-      SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
-    ]);
+    await clearAuthTokens();
     set({ user: null, accessToken: null, refreshToken: null });
   },
 }));
 
 export function useIsAuthenticated(): boolean {
-  return useAuthStore((s) => Boolean(s.accessToken && s.user));
+  return useAuthStore((s) => Boolean(s.accessToken && s.refreshToken));
 }

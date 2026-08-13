@@ -20,10 +20,12 @@ export default function AddScreen() {
           </GlassCard>
         </Pressable>
 
-        <GlassCard style={[styles.option, styles.disabled]}>
-          <Text style={styles.optionTitle}>{t.add.manual}</Text>
-          <Text style={styles.optionHint}>{t.add.manualHint}</Text>
-        </GlassCard>
+        <Pressable onPress={() => router.push('/(tabs)/add/manual')}>
+          <GlassCard style={styles.option}>
+            <Text style={styles.optionTitle}>{t.add.manual}</Text>
+            <Text style={styles.optionHint}>{t.add.manualHint}</Text>
+          </GlassCard>
+        </Pressable>
 
         <GlassCard style={[styles.option, styles.disabled]}>
           <Text style={styles.optionTitle}>{t.add.import}</Text>

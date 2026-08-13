@@ -4,6 +4,7 @@ import type { SubscriptionPublic } from '@cansy/shared-types';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { formatMoney, formatRenewalLabel } from '@/lib/format';
 import { colors, typography } from '@/lib/theme';
+import { t } from '@/lib/i18n';
 
 interface SubscriptionCardProps {
   subscription: SubscriptionPublic;
@@ -11,6 +12,7 @@ interface SubscriptionCardProps {
 }
 
 export function SubscriptionCard({ subscription, onPress }: SubscriptionCardProps) {
+  const isCancelled = subscription.status === 'cancelled';
   const urgency = getCountdownUrgency(subscription.daysUntilRenewal);
   const urgencyColor =
     urgency === 'danger'
@@ -21,23 +23,30 @@ export function SubscriptionCard({ subscription, onPress }: SubscriptionCardProp
 
   return (
     <Pressable onPress={onPress} disabled={!onPress}>
-      <GlassCard style={styles.card}>
+      <GlassCard style={[styles.card, isCancelled && styles.cardCancelled]}>
         <View style={styles.row}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
+          <View style={[styles.avatar, isCancelled && styles.avatarCancelled]}>
+            <Text style={[styles.avatarText, isCancelled && styles.textMuted]}>
               {subscription.providerName.slice(0, 1).toUpperCase()}
             </Text>
           </View>
           <View style={styles.content}>
-            <Text style={styles.name}>{subscription.providerName}</Text>
+            <View style={styles.nameRow}>
+              <Text style={[styles.name, isCancelled && styles.textMuted]}>
+                {subscription.providerName}
+              </Text>
+              {isCancelled ? (
+                <Text style={styles.badge}>{t.subscriptions.statusCancelled}</Text>
+              ) : null}
+            </View>
             {subscription.planName ? (
               <Text style={styles.plan}>{subscription.planName}</Text>
             ) : null}
-            <Text style={[styles.renewal, { color: urgencyColor }]}>
-              {formatRenewalLabel(subscription.daysUntilRenewal)}
+            <Text style={[styles.renewal, { color: isCancelled ? colors.light.inkTertiary : urgencyColor }]}>
+              {isCancelled ? t.subscriptions.cancelledBadge : formatRenewalLabel(subscription.daysUntilRenewal)}
             </Text>
           </View>
-          <Text style={styles.amount}>
+          <Text style={[styles.amount, isCancelled && styles.textMuted]}>
             {formatMoney(subscription.amount, subscription.currency)}
           </Text>
         </View>
@@ -48,6 +57,7 @@ export function SubscriptionCard({ subscription, onPress }: SubscriptionCardProp
 
 const styles = StyleSheet.create({
   card: { marginBottom: 12 },
+  cardCancelled: { opacity: 0.72 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: 44,
@@ -57,17 +67,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  avatarCancelled: { backgroundColor: colors.light.border },
   avatarText: {
     fontSize: typography.body.fontSize,
     fontWeight: '600',
     color: colors.light.indigo,
   },
   content: { flex: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   name: {
     fontSize: typography.body.fontSize,
     fontWeight: '600',
     color: colors.light.inkNavy,
   },
+  badge: {
+    fontSize: typography.label.fontSize,
+    color: colors.light.danger,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  textMuted: { color: colors.light.inkTertiary },
   plan: {
     fontSize: typography.caption.fontSize,
     color: colors.light.inkSecondary,

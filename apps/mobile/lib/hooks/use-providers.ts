@@ -3,21 +3,21 @@ import { providersApi } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth-store';
 
 export function useProviders(search: string) {
-  const accessToken = useAuthStore((s) => s.accessToken);
+  const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
 
   return useQuery({
-    queryKey: ['providers', accessToken, search],
-    queryFn: () => providersApi.list(accessToken!, { q: search || undefined }),
-    enabled: Boolean(accessToken),
+    queryKey: ['providers', search],
+    queryFn: () => providersApi.list({ q: search || undefined }),
+    enabled: isAuthenticated,
   });
 }
 
 export function useProvider(id: string) {
-  const accessToken = useAuthStore((s) => s.accessToken);
+  const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
 
   return useQuery({
-    queryKey: ['providers', accessToken, id],
-    queryFn: () => providersApi.get(accessToken!, id),
-    enabled: Boolean(accessToken && id),
+    queryKey: ['providers', id],
+    queryFn: () => providersApi.get(id),
+    enabled: isAuthenticated && Boolean(id),
   });
 }

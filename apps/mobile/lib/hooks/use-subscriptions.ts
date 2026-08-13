@@ -3,32 +3,30 @@ import { subscriptionsApi } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth-store';
 
 export function useSubscriptions() {
-  const accessToken = useAuthStore((s) => s.accessToken);
+  const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
 
   return useQuery({
-    queryKey: ['subscriptions', accessToken],
-    queryFn: () => subscriptionsApi.list(accessToken!),
-    enabled: Boolean(accessToken),
+    queryKey: ['subscriptions'],
+    queryFn: () => subscriptionsApi.list(),
+    enabled: isAuthenticated,
   });
 }
 
 export function useSubscription(id: string) {
-  const accessToken = useAuthStore((s) => s.accessToken);
+  const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
 
   return useQuery({
-    queryKey: ['subscriptions', accessToken, id],
-    queryFn: () => subscriptionsApi.get(accessToken!, id),
-    enabled: Boolean(accessToken && id),
+    queryKey: ['subscriptions', id],
+    queryFn: () => subscriptionsApi.get(id),
+    enabled: isAuthenticated && Boolean(id),
   });
 }
 
 export function useCreateSubscription() {
-  const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      subscriptionsApi.create(accessToken!, body),
+    mutationFn: (body: Record<string, unknown>) => subscriptionsApi.create(body),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -37,11 +35,10 @@ export function useCreateSubscription() {
 }
 
 export function useDeleteSubscription() {
-  const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => subscriptionsApi.delete(accessToken!, id),
+    mutationFn: (id: string) => subscriptionsApi.delete(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
