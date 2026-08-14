@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -14,8 +15,10 @@ import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { QueryStateView } from '@/components/QueryStateView';
 import { SubscriptionCard } from '@/components/SubscriptionCard';
+import { SwipeableCancelledSubscriptionRow } from '@/components/SwipeableCancelledSubscriptionRow';
 import { ScreenTitle } from '@/components/ui/Typography';
-import { useSubscriptions } from '@/lib/hooks/use-subscriptions';
+import { ApiClientError } from '@/lib/api-client';
+import { useDeleteSubscription, useSubscriptions } from '@/lib/hooks/use-subscriptions';
 import { typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
@@ -61,9 +64,11 @@ function isActiveSubscription(item: SubscriptionPublic): boolean {
 function SubscriptionSection({
   label,
   items,
+  onDelete,
 }: {
   label: string;
   items: SubscriptionPublic[];
+  onDelete?: (id: string) => void;
 }) {
   const styles = useThemedStyles((c) => ({
     sectionLabel: {
@@ -83,14 +88,31 @@ function SubscriptionSection({
     <>
       <Text style={styles.sectionLabel}>{label}</Text>
       <GlassCard contentPadding={12} style={styles.listCard}>
-        {items.map((item, index) => (
-          <SubscriptionCard
-            key={item.id}
-            subscription={item}
-            showDivider={index < items.length - 1}
-            onPress={() => openSubscriptionDetail(item.id, 'subscriptions')}
-          />
-        ))}
+        {items.map((item, index) => {
+          const showDivider = index < items.length - 1;
+          const onPress = () => openSubscriptionDetail(item.id, 'subscriptions');
+
+          if (item.status === 'cancelled' && onDelete) {
+            return (
+              <SwipeableCancelledSubscriptionRow
+                key={item.id}
+                subscription={item}
+                showDivider={showDivider}
+                onPress={onPress}
+                onDelete={onDelete}
+              />
+            );
+          }
+
+          return (
+            <SubscriptionCard
+              key={item.id}
+              subscription={item}
+              showDivider={showDivider}
+              onPress={onPress}
+            />
+          );
+        })}
       </GlassCard>
     </>
   );
@@ -98,10 +120,21 @@ function SubscriptionSection({
 
 export default function SubscriptionsScreen() {
   const { data, isPending, isError, refetch } = useSubscriptions();
+  const deleteSubscription = useDeleteSubscription();
   const [filter, setFilter] = useState<SubscriptionFilter>('all');
   const [query, setQuery] = useState('');
   const { colors } = useTheme();
   const bottomInset = useBottomTabInset();
+
+  const handleDeleteCancelled = (id: string) => {
+    deleteSubscription.mutate(id, {
+      onError: (error) => {
+        const message =
+          error instanceof ApiClientError ? error.message : 'Abonelik silinemedi.';
+        Alert.alert('Cansy', message);
+      },
+    });
+  };
   const styles = useThemedStyles((c) => ({
     safe: { flex: 1, padding: 20 },
     searchWrap: {
@@ -225,10 +258,15 @@ export default function SubscriptionsScreen() {
                     <SubscriptionSection
                       label={t.subscriptions.sectionCancelled}
                       items={cancelledItems}
+                      onDelete={handleDeleteCancelled}
                     />
                   </>
                 ) : (
-                  <SubscriptionSection label={sectionLabel} items={filtered} />
+                  <SubscriptionSection
+                    label={sectionLabel}
+                    items={filtered}
+                    onDelete={filter === 'cancelled' ? handleDeleteCancelled : undefined}
+                  />
                 )}
               </ScrollView>
             )

@@ -71,13 +71,6 @@ export function SubscriptionCard({
       color: c.inkNavy,
       fontVariant: ['tabular-nums'],
     },
-    statusBadge: {
-      fontSize: typography.label.fontSize,
-      color: c.danger,
-      fontWeight: '600',
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-    },
   }));
 
   const isCancelled = subscription.status === 'cancelled';
@@ -98,9 +91,6 @@ export function SubscriptionCard({
             <Text style={[styles.name, isCancelled && styles.textMuted]}>
               {subscription.providerName}
             </Text>
-            {isCancelled ? (
-              <Text style={styles.statusBadge}>{t.subscriptions.statusCancelled}</Text>
-            ) : null}
           </View>
           {subscription.planName ? (
             <Text style={styles.plan}>{subscription.planName}</Text>

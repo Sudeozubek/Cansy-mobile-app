@@ -136,10 +136,13 @@ export class SubscriptionsService {
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    await this.findOwned(userId, id);
+    const subscription = await this.findOwned(userId, id);
     cancelReminders(id);
     await prisma.subscription.delete({ where: { id } });
-    await this.refreshScores(userId);
+
+    if (subscription.status !== 'cancelled') {
+      await this.refreshScores(userId);
+    }
   }
 
   async refreshScores(userId: string): Promise<void> {

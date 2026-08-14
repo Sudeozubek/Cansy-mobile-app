@@ -1,22 +1,50 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 14 Ağustos 2026 (akşam)
+> **Son güncelleme:** 14 Ağustos 2026 (gece — iptal UX)
 
 ---
 
 ## Genel durum
 
-**Faz:** Phase 4 devam — import + AI extract; Phase 5 başlangıcı — tasarruf insights  
+**Faz:** **Phase 5** — polish, i18n, dark mode, analytics, store hazırlığı  
+**Önceki faz:** Phase 4 (import + AI extract) — çekirdek tamam; canlı import QA kaldı  
 **MVP hedefi:** [docs/01-PRODUCT.md](01-PRODUCT.md) · **Tasarım referansı:** `design/mockups/v4-*.png`
 
 **AI stratejisi (üç hat, kısmen uygulandı):**
 
 | Hat | Rol | Durum |
 |-----|-----|--------|
-| Import | AI extract → validate → kullanıcı onay → kayıt | Kısmen (pipeline + router) |
+| Import | AI extract → validate → kullanıcı onay → kayıt | Tamam (canlı QA bekliyor) |
 | Para | Skor, tasarruf, grafik = %100 deterministik | Tamam |
 | Insights | Hesaplanmış rakamları AI Türkçe özetler | API + mobil UI + aylık cache |
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, abonelikler swipe sil)
+
+### İptal edilenler — sola kaydırarak sil
+- **`SwipeableCancelledSubscriptionRow`:** yalnızca `status === 'cancelled'` satırlarda; sağda kırmızı Sil aksiyonu
+- **Onay:** detay ekranıyla aynı `deleteConfirm` metni
+- **Kapsam:** “Tümü” görünümünde yalnızca *İptal edilenler* bölümü; “İptal Edilen” filtresinde tüm liste
+- Aktif / `pending_cancel` satırlarda swipe yok
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, iptal akışı + UX)
+
+### İptal sayfası yönlendirme (mobil)
+- **Kök neden:** RN modal kapanırken `WebBrowser` `locked` / anında kapanma; 2.5 sn timeout tarayıcıyı zorla kapatıyordu; `Linking` fallback → Expo Go beyaz ekran
+- **`open-external-url.ts`:** `openCancellationUrl` — sheet önce kapanır, in-app Safari **timeout’suz**, kapatma = başarı; sistem Safari son çare
+- **ChatGPT URL:** `chat.openai.com/#…` → `chatgpt.com/#settings/Account` (`normalizeCancellationBrowserUrl` + katalog)
+- **Dış Safari dönüşü:** `external-browser-session`, `recover-app-surface` (splash), `useCancellationReturn` + `router.replace`
+- **Oturum devamı:** `cancelData` varsa API’ye tekrar gitmeden sheet açılır; loading state ayrıldı
+- **Testler:** `open-external-url`, `external-browser-session` (22 mobil test)
+
+### İptal onay & başarı UI (v4 uyumlu)
+- **`CancellationSuccessSheet`:** sistem `Alert` yerine glass sheet — yeşil gradient, tutar, “Tamam”
+- **“İptal ettin mi?”:** “Aboneliği tut” kaldırıldı; **Henüz değil** kart içinde (`SecondaryButton`); **Evet, iptal ettim** kart dışında
+- **i18n:** `cancelSuccessTitle`, `cancelSuccessMessage`, `cancelSuccessDone`
 
 ---
 
@@ -107,34 +135,48 @@
   npm run db:migrate:deploy -w @cansy/api
   ```
   Ardından `dev:api` yeniden başlat.
-- **Görsel import:** Gemini key + API restart sonrası ~10–20 sn hedef; canlı QA
+- **Görsel import:** Gemini key + API restart sonrası ~10–20 sn hedef; canlı QA (Phase 4 kapanış maddesi)
+- **İptal Safari:** In-app Safari tercih; tam Safari fallback’inde surface recovery — cihazda doğrula
 - **Potansiyel tasarruf:** `projected_cancel` iptal açılışında oluşuyor; onay/ret ile temizleniyor
-- **Insights yenileme:** Ayda 1 otomatik; material change / manuel yenile henüz yok (strateji konuşuldu, ertelendi)
+- **Insights yenileme:** Ayda 1 otomatik; material change / manuel yenile henüz yok (Phase 5 opsiyonel)
 - **Logo görünümü:** Simülatörde tüm katalog markalarında görsel QA
-- **Mobil typecheck:** `(tabs)/_layout.tsx` `sceneContainerStyle`, `use-hide-tab-bar.ts` navigation tipleri (önceden var)
 
 ---
 
-## Sonraki oturum için önerilen işler
+## Sonraki oturum — Phase 5 (sıradaki faz)
 
-### Öncelik 1 — Phase 4 import polish
-- [x] Import review: tutar, döngü, yenileme tarihi düzenleme (onay öncesi)
-- [x] `projected_cancel` tasarruf kaydı — iptal akışına bağlandı (`pending_cancel` + potansiyel kart)
+**Phase 5 kapsamı** ([AGENTS.md](../AGENTS.md)): polish, **i18n**, **dark mode**, analytics **instrumentation**, store readiness, `User` lifecycle alanları.
+
+### Öncelik 1 — Phase 5 çekirdek
+- [ ] Dark mode tutarlılık geçişi (tüm ekranlar, glass kartlar, tab bar)
+- [ ] i18n: kalan hardcoded string’ler, `tr` dışı hazırlık (opsiyonel `en` iskelet)
+- [ ] Analytics instrumentation (olaylar: iptal açıldı, onaylandı, import tamamlandı)
+- [ ] Store hazırlığı: app icon, splash, privacy metinleri, build profilleri
+
+### Öncelik 2 — Phase 4 kapanış (paralel / hızlı QA)
 - [ ] Görsel/PDF import uçtan uca QA (gerçek ekran görüntüsü + fatura)
 
-### Öncelik 2 — Phase 5 başlangıcı
+### Öncelik 3 — Phase 5 polish
+- [x] İptal router sonrası tasarruf onayı UX (success sheet + confirm düzeni)
 - [x] Tasarruf sayfası AI özeti (aylık kalıcı)
-- [ ] Insights: iptal onayı sonrası material-change yenileme (opsiyonel, rate limit)
-- [ ] i18n / dark mode polish
-
-### Öncelik 3 — MVP çekirdek
-- [ ] İptal router sonrası tasarruf onayı UX polish
-- [ ] Keşfet / profil sekmeleri (MVP kapsamına göre)
+- [ ] Insights: iptal onayı sonrası material-change yenileme (opsiyonel)
+- [ ] Keşfet / profil sekmeleri (MVP kapsamına göre — `01-PRODUCT` kontrol)
 
 ### Bilinçli olarak ertelenen
 - Web admin (`apps/admin`) — Phase 6; admin LLM seçici
 - Banka/e-posta OAuth — ürün prensibi gereği yok
 - MCP sunucusu — şimdilik gerek yok
+
+---
+
+## Önceki “sonraki oturum” listesi (arşiv)
+
+### Phase 4 import polish (tamamlananlar)
+- [x] Import review: tutar, döngü, yenileme tarihi düzenleme (onay öncesi)
+- [x] `projected_cancel` tasarruf kaydı — iptal akışına bağlandı
+
+### Phase 5 başlangıcı (tamamlananlar)
+- [x] Tasarruf sayfası AI özeti (aylık kalıcı)
 
 ---
 
@@ -152,13 +194,19 @@
 | Tasarruf insights UI | `apps/mobile/components/SavingsInsightsCard.tsx` |
 | Tasarruf sekmesi | `apps/mobile/app/(tabs)/savings.tsx` |
 | Bildirimler | `apps/mobile/app/notifications.tsx` |
-| Abonelik detay (root) | `apps/mobile/app/subscription/[id].tsx` |
+| Abonelik listesi | `apps/mobile/app/(tabs)/subscriptions/index.tsx` |
+| Swipe sil (iptal) | `apps/mobile/components/SwipeableCancelledSubscriptionRow.tsx` |
 | Cansy Score yay | `apps/mobile/components/CansyScoreArc.tsx` |
 | Ana sayfa score kartı | `apps/mobile/components/HomeCansyScoreCard.tsx` |
 | Tab bar layout | `apps/mobile/app/(tabs)/_layout.tsx` |
 | Root layout | `apps/mobile/app/_layout.tsx` |
 | Import review kartı | `apps/mobile/components/ImportReviewCandidateCard.tsx` |
 | İptal servisi | `apps/api/src/modules/cancellation/cancellation.service.ts` |
+| İptal URL açma | `apps/mobile/lib/open-external-url.ts` |
+| Dış tarayıcı dönüşü | `apps/mobile/lib/external-browser-session.ts`, `recover-app-surface.ts` |
+| İptal sheet | `apps/mobile/components/CancellationSheet.tsx` |
+| İptal başarı sheet | `apps/mobile/components/CancellationSuccessSheet.tsx` |
+| ChatGPT iptal URL | `apps/api/prisma/catalog.ts` (`chatgpt.com/#settings/Account`) |
 | Env şablonu | `.env.example` |
 | Abonelik hatırlatma | `apps/mobile/components/SubscriptionReminderCard.tsx` |
 | Marka logoları | `packages/config/src/provider-brands.ts` |
