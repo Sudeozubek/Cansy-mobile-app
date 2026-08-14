@@ -18,7 +18,7 @@ function findTabNavigator(
 
 /** Hide the floating tab bar while a bottom sheet / modal overlay is open. */
 export function useHideTabBar(hidden: boolean): void {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
 
   useEffect(() => {
     const tabs = findTabNavigator(navigation);

@@ -14,6 +14,8 @@ import { openSubscriptionDetail } from '@/lib/navigation';
 import { useAppColorScheme } from '@/lib/use-app-color-scheme';
 import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { bindAnalyticsAppState } from '@/lib/analytics';
+import { consumeExternalBrowserSession, peekExternalBrowserSession } from '@/lib/external-browser-session';
+import { recoverAppSurfaceAfterExternalBrowser } from '@/lib/recover-app-surface';
 import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationListener';
 import { NativeAppearanceSync } from '@/components/NativeAppearanceSync';
 import { useAuthStore } from '@/store/auth-store';
@@ -85,6 +87,9 @@ export default function RootLayout() {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         void hydrate();
+        if (peekExternalBrowserSession()) {
+          void recoverAppSurfaceAfterExternalBrowser();
+        }
       }
     });
     return () => subscription.remove();

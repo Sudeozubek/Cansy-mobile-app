@@ -29,6 +29,31 @@ export class CancellationService {
       },
     });
 
+    const projectedAmount = calculateConfirmedSavings(
+      decimalToNumber(subscription.amount),
+      subscription.billingCycle,
+    );
+
+    await prisma.$transaction([
+      prisma.subscription.update({
+        where: { id: subscriptionId },
+        data: { status: 'pending_cancel' },
+      }),
+      prisma.savingsEvent.deleteMany({
+        where: { subscriptionId, reason: 'projected_cancel' },
+      }),
+      prisma.savingsEvent.create({
+        data: {
+          userId,
+          subscriptionId,
+          amount: projectedAmount,
+          currency: subscription.currency,
+          periodMonths: savingsPeriodMonths(subscription.billingCycle),
+          reason: 'projected_cancel',
+        },
+      }),
+    ]);
+
     const destination = resolveCancellationDestination({
       method: subscription.cancellationMethod,
       url: subscription.cancellationUrl,
@@ -89,6 +114,9 @@ export class CancellationService {
           where: { id: subscriptionId },
           data: { status: 'cancelled' },
         }),
+        prisma.savingsEvent.deleteMany({
+          where: { subscriptionId, reason: 'projected_cancel' },
+        }),
         prisma.savingsEvent.create({
           data: {
             userId,
@@ -106,6 +134,16 @@ export class CancellationService {
 
       const env = loadApiEnv();
       await getReminderService(env.DATABASE_URL).cancelForSubscription(subscriptionId);
+    } else {
+      await prisma.$transaction([
+        prisma.subscription.update({
+          where: { id: subscriptionId },
+          data: { status: 'active' },
+        }),
+        prisma.savingsEvent.deleteMany({
+          where: { subscriptionId, reason: 'projected_cancel' },
+        }),
+      ]);
     }
 
     const updated = await prisma.subscription.findFirst({

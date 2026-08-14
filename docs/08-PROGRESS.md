@@ -20,6 +20,26 @@
 
 ---
 
+## Bu oturumda tamamlananlar (14 Ağustos — gece, Phase 4 devam)
+
+### Import review — alan düzenleme (full stack)
+- **API:** `POST /import/:id/confirm` artık `selections[]` alıyor — `candidateId` + isteğe bağlı `amount`, `billingCycle`, `nextRenewalDate`
+- **Validation:** `confirmImportSelectionSchema` + testler
+- **Mobil:** `ImportReviewCandidateCard` — seçili adayda tutar, döngü chip’leri, yenileme tarihi; AI banner + ipucu kartı
+- **UX:** Kaydetmeden önce düzenle; doğrulama (tutar, tarih formatı)
+
+### Potansiyel tasarruf — iptal akışı
+- **İptal açılınca:** abonelik `pending_cancel`, `projected_cancel` `SavingsEvent` oluşturulur
+- **Onay iptal:** `projected_cancel` silinir → `confirmed_cancel` kaydı (mevcut)
+- **İptal etmedim / tut:** `projected_cancel` silinir, durum `active`
+- **Mobil:** iptal açılışında dashboard invalidate (potansiyel kart güncellenir)
+
+### Küçük düzeltmeler
+- Tab layout `sceneContainerStyle` → `sceneStyle` (typecheck)
+- `use-hide-tab-bar` navigation tipi
+
+---
+
 ## Bu oturumda tamamlananlar (14 Ağustos — akşam)
 
 ### AI altyapısı — Gemini + router
@@ -88,7 +108,7 @@
   ```
   Ardından `dev:api` yeniden başlat.
 - **Görsel import:** Gemini key + API restart sonrası ~10–20 sn hedef; canlı QA
-- **Potansiyel tasarruf:** `projected_cancel` `SavingsEvent` kaydı henüz üretilmiyor → kart çoğu kullanıcıda ₺0
+- **Potansiyel tasarruf:** `projected_cancel` iptal açılışında oluşuyor; onay/ret ile temizleniyor
 - **Insights yenileme:** Ayda 1 otomatik; material change / manuel yenile henüz yok (strateji konuşuldu, ertelendi)
 - **Logo görünümü:** Simülatörde tüm katalog markalarında görsel QA
 - **Mobil typecheck:** `(tabs)/_layout.tsx` `sceneContainerStyle`, `use-hide-tab-bar.ts` navigation tipleri (önceden var)
@@ -98,9 +118,9 @@
 ## Sonraki oturum için önerilen işler
 
 ### Öncelik 1 — Phase 4 import polish
-- [ ] Import review: alan düzenleme (tutar, tarih, döngü)
+- [x] Import review: tutar, döngü, yenileme tarihi düzenleme (onay öncesi)
+- [x] `projected_cancel` tasarruf kaydı — iptal akışına bağlandı (`pending_cancel` + potansiyel kart)
 - [ ] Görsel/PDF import uçtan uca QA (gerçek ekran görüntüsü + fatura)
-- [ ] `projected_cancel` tasarruf kaydı — iptal akışına bağla (potansiyel kart anlamlı olsun)
 
 ### Öncelik 2 — Phase 5 başlangıcı
 - [x] Tasarruf sayfası AI özeti (aylık kalıcı)
@@ -137,7 +157,8 @@
 | Ana sayfa score kartı | `apps/mobile/components/HomeCansyScoreCard.tsx` |
 | Tab bar layout | `apps/mobile/app/(tabs)/_layout.tsx` |
 | Root layout | `apps/mobile/app/_layout.tsx` |
-| Import mobil client | `apps/mobile/lib/import-client.ts` |
+| Import review kartı | `apps/mobile/components/ImportReviewCandidateCard.tsx` |
+| İptal servisi | `apps/api/src/modules/cancellation/cancellation.service.ts` |
 | Env şablonu | `.env.example` |
 | Abonelik hatırlatma | `apps/mobile/components/SubscriptionReminderCard.tsx` |
 | Marka logoları | `packages/config/src/provider-brands.ts` |

@@ -1,3 +1,4 @@
+import type { ConfirmImportSelection } from '@cansy/validation';
 import type { ApiErrorBody, ImportConfirmResponse, ImportJobPublic } from '@cansy/shared-types';
 import { withAuthRetry } from '@/lib/authenticated-request';
 import { ApiClientError } from '@/lib/api-request';
@@ -101,7 +102,7 @@ export function uploadImageImport(file: UploadFile) {
 
 export async function confirmImportJob(
   jobId: string,
-  candidateIds: string[],
+  selections: ConfirmImportSelection[],
 ): Promise<ImportConfirmResponse> {
   return withAuthRetry(async (accessToken) => {
     const response = await fetch(`${getApiBaseUrl()}/import/${jobId}/confirm`, {
@@ -111,7 +112,7 @@ export async function confirmImportJob(
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ candidateIds }),
+      body: JSON.stringify({ selections }),
     });
 
     const data = await response.json();

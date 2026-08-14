@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ConfirmImportSelection } from '@cansy/validation';
 import {
   confirmImportJob,
   getImportJob,
@@ -29,8 +30,8 @@ export function useUploadImageImport() {
 export function useConfirmImport() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ jobId, candidateIds }: { jobId: string; candidateIds: string[] }) =>
-      confirmImportJob(jobId, candidateIds),
+    mutationFn: ({ jobId, selections }: { jobId: string; selections: ConfirmImportSelection[] }) =>
+      confirmImportJob(jobId, selections),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });

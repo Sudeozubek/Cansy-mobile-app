@@ -27,6 +27,7 @@ import {
   CancellationSheet,
   type CancellationSheetStep,
 } from '@/components/CancellationSheet';
+import { CancellationSuccessSheet } from '@/components/CancellationSuccessSheet';
 import { ThemedActionSheet } from '@/components/ThemedActionSheet';
 import { DangerButton } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -40,6 +41,7 @@ import {
 import {
   clearPendingCancellationReturn,
   markAwaitingCancellationReturn,
+  peekPendingCancellationReturn,
   setPendingCancellationStep,
 } from '@/lib/cancellation-flow';
 import { useCancelSubscription } from '@/lib/hooks/use-cancellation';
@@ -52,7 +54,7 @@ import {
 } from '@/lib/hooks/use-subscriptions';
 import { ApiClientError } from '@/lib/api-client';
 import { leaveSubscriptionDetail, normalizeNavigationOrigin } from '@/lib/navigation';
-import { openExternalUrl } from '@/lib/open-external-url';
+import { openCancellationUrl } from '@/lib/open-external-url';
 import { waitForUiSettle } from '@/lib/wait-for-ui-settle';
 import { t } from '@/lib/i18n';
 import { typography } from '@/lib/theme';
@@ -83,6 +85,11 @@ export default function SubscriptionDetailScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const [suggestConfirmVisible, setSuggestConfirmVisible] = useState(false);
+  const [cancelSuccess, setCancelSuccess] = useState<{
+    amount: number;
+    currency: string;
+    providerName: string;
+  } | null>(null);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 16);
@@ -185,13 +192,21 @@ export default function SubscriptionDetailScreen() {
 
   useCancellationReturn({
     subscriptionId,
+    origin,
     onReturned: showConfirmAfterReturn,
   });
 
   const closeCancelSheet = () => {
     setSheetVisible(false);
     setCancelStep('destination');
+    setOpeningBrowser(false);
     clearPendingCancellationReturn(subscriptionId);
+  };
+
+  const resumeCancelSheet = () => {
+    const pending = peekPendingCancellationReturn(subscriptionId);
+    setCancelStep(pending?.step ?? 'destination');
+    setSheetVisible(true);
   };
 
   const handleBack = () => leaveSubscriptionDetail(origin);
@@ -287,6 +302,13 @@ export default function SubscriptionDetailScreen() {
   };
 
   const handleCancelPress = async () => {
+    if (openingBrowser) return;
+
+    if (cancelData) {
+      resumeCancelSheet();
+      return;
+    }
+
     try {
       const result = await open.mutateAsync();
       setCancelData(result);
@@ -312,8 +334,12 @@ export default function SubscriptionDetailScreen() {
     setSheetVisible(false);
 
     try {
-      await waitForUiSettle();
-      const openResult = await openExternalUrl(url);
+      const openResult = await openCancellationUrl(url, {
+        prepareHost: async () => {
+          setSheetVisible(false);
+          await waitForUiSettle(400);
+        },
+      });
 
       if (openResult === 'in_app_browser') {
         clearPendingCancellationReturn(subscriptionId);
@@ -349,17 +375,16 @@ export default function SubscriptionDetailScreen() {
         eventId: cancelData.eventId,
         result,
       });
+      setCancelData(null);
       closeCancelSheet();
       void refetch();
 
-      if (result === 'cancelled' && response.savingsAmount) {
-        Alert.alert(
-          'Cansy',
-          t.subscriptions.cancelSuccess.replace(
-            '{amount}',
-            formatMoney(response.savingsAmount),
-          ),
-        );
+      if (result === 'cancelled' && response.savingsAmount && data) {
+        setCancelSuccess({
+          amount: response.savingsAmount,
+          currency: data.currency,
+          providerName: data.providerName,
+        });
       }
     } catch (error) {
       const message =
@@ -556,7 +581,7 @@ export default function SubscriptionDetailScreen() {
                 <DangerButton
                   label={t.subscriptions.cancel}
                   onPress={() => void handleCancelPress()}
-                  loading={open.isPending}
+                  loading={open.isPending && !cancelData}
                 />
               </View>
             ) : null}
@@ -568,13 +593,20 @@ export default function SubscriptionDetailScreen() {
         visible={sheetVisible}
         step={cancelStep}
         data={cancelData}
-        loading={open.isPending}
         openingBrowser={openingBrowser}
         confirming={confirm.isPending}
         onClose={closeCancelSheet}
         onProceed={() => void handleProceed()}
         onWaitingDone={handleWaitingDone}
         onConfirm={(result) => void handleConfirm(result)}
+      />
+
+      <CancellationSuccessSheet
+        visible={cancelSuccess !== null}
+        amount={cancelSuccess?.amount ?? 0}
+        currency={cancelSuccess?.currency ?? 'TRY'}
+        providerName={cancelSuccess?.providerName}
+        onClose={() => setCancelSuccess(null)}
       />
 
       <ThemedActionSheet

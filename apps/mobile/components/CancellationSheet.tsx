@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { CancellationDestinationResponse } from '@cansy/shared-types';
-import { DangerButton, GhostButton, PrimaryButton, SecondaryButton } from '@/components/ui/Button';
+import { DangerButton, PrimaryButton, SecondaryButton } from '@/components/ui/Button';
 import { GlassBottomSheet } from '@/components/ui/GlassBottomSheet';
 import { formatMoney, formatRenewalLabel } from '@/lib/format';
 import { radius, typography } from '@/lib/theme';
@@ -13,7 +13,6 @@ interface CancellationSheetProps {
   visible: boolean;
   step: CancellationSheetStep;
   data: CancellationDestinationResponse | null;
-  loading?: boolean;
   openingBrowser?: boolean;
   confirming?: boolean;
   onClose: () => void;
@@ -26,7 +25,6 @@ export function CancellationSheet({
   visible,
   step,
   data,
-  loading,
   openingBrowser,
   confirming,
   onClose,
@@ -76,6 +74,13 @@ export function CancellationSheet({
       marginBottom: 4,
       color: c.inkSecondary,
     },
+    cardAction: {
+      marginTop: 14,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+    cardActionBtn: { width: '100%' },
     proceed: { width: '100%' },
     dismiss: { width: '100%' },
   }));
@@ -105,7 +110,7 @@ export function CancellationSheet({
           <DangerButton
             label={data.destination.buttonLabel}
             onPress={onProceed}
-            loading={loading || openingBrowser}
+            loading={openingBrowser}
             disabled={openingBrowser}
             style={styles.proceed}
           />
@@ -138,6 +143,14 @@ export function CancellationSheet({
             <Text style={styles.confirmHint}>
               {formatMoney(sub.amount, sub.currency)} · {formatRenewalLabel(sub.daysUntilRenewal)}
             </Text>
+            <View style={styles.cardAction}>
+              <SecondaryButton
+                label={t.subscriptions.cancelConfirmNotYet}
+                onPress={() => onConfirm('not_cancelled')}
+                disabled={confirming}
+                style={styles.cardActionBtn}
+              />
+            </View>
           </View>
 
           <DangerButton
@@ -145,16 +158,6 @@ export function CancellationSheet({
             onPress={() => onConfirm('cancelled')}
             loading={confirming}
             style={styles.proceed}
-          />
-          <GhostButton
-            label={t.subscriptions.cancelConfirmNotYet}
-            onPress={() => onConfirm('not_cancelled')}
-            disabled={confirming}
-          />
-          <GhostButton
-            label={t.subscriptions.cancelConfirmKeep}
-            onPress={() => onConfirm('unknown')}
-            disabled={confirming}
           />
         </>
       ) : null}

@@ -163,27 +163,33 @@ export class ImportService {
       throw new AppError('CONFLICT', 'Bu içe aktarma onaylanamaz.', 409);
     }
 
+    const selectionIds = body.selections.map((selection) => selection.candidateId);
+    const overrideById = new Map(
+      body.selections.map((selection) => [selection.candidateId, selection]),
+    );
+
     const candidates = await prisma.importCandidate.findMany({
-      where: { importJobId: jobId, id: { in: body.candidateIds } },
+      where: { importJobId: jobId, id: { in: selectionIds } },
     });
 
-    if (candidates.length === 0) {
-      throw new AppError('VALIDATION_ERROR', 'En az bir aday seçmelisin.', 400);
+    if (candidates.length !== selectionIds.length) {
+      throw new AppError('VALIDATION_ERROR', 'Seçilen adaylardan biri bulunamadı.', 400);
     }
 
     const subscriptionsService = new SubscriptionsService();
     const created: Array<{ id: string; providerName: string }> = [];
 
     for (const candidate of candidates) {
+      const override = overrideById.get(candidate.id);
       const provider = candidate.normalizedProviderId
         ? await prisma.subscriptionProvider.findUnique({ where: { id: candidate.normalizedProviderId } })
         : await matchProvider(candidate.merchant);
 
-      const amount = candidate.amount ? Number(candidate.amount) : 99;
-      const currency = candidate.currency ?? 'TRY';
-      const billingCycle = (candidate.billingCycle ?? 'monthly') as BillingCycle;
+      const amount = override?.amount ?? (candidate.amount ? Number(candidate.amount) : 99);
+      const currency = override?.currency ?? candidate.currency ?? 'TRY';
+      const billingCycle = (override?.billingCycle ?? candidate.billingCycle ?? 'monthly') as BillingCycle;
       const nextRenewalDate = parseOptionalDate(
-        candidate.nextRenewalDate?.toISOString().slice(0, 10),
+        override?.nextRenewalDate ?? candidate.nextRenewalDate?.toISOString().slice(0, 10),
       );
       const startDate = new Date();
       startDate.setUTCHours(12, 0, 0, 0);
