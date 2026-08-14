@@ -146,7 +146,7 @@ export default function HomeScreen() {
             <Text style={styles.wordmark}>{t.common.appName}</Text>
             <Pressable
               style={styles.bell}
-              onPress={() => router.push('/(tabs)/settings')}
+              onPress={() => router.push('/notifications')}
               accessibilityLabel={t.home.notifications}
             >
               <Ionicons name="notifications-outline" size={20} color={colors.indigo} />

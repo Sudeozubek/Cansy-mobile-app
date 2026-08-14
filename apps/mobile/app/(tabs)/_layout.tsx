@@ -110,7 +110,6 @@ export default function TabsLayout() {
         name="add"
         options={{
           title: t.tabs.add,
-          tabBarShowLabel: false,
           tabBarLabel: () => null,
           tabBarAccessibilityLabel: t.tabs.add,
           tabBarItemStyle: styles.addTabItem,

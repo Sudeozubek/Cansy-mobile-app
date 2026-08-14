@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
-import { PrimaryButton } from '@/components/ui/Button';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
@@ -70,7 +70,14 @@ export default function ImportReviewScreen() {
         {isLoading || !data ? (
           <ActivityIndicator color={colors.light.indigo} style={{ marginTop: 40 }} />
         ) : data.candidates.length === 0 ? (
-          <Text style={styles.empty}>{t.import.emptyCandidates}</Text>
+          <View>
+            <Text style={styles.empty}>{t.import.emptyCandidates}</Text>
+            <SecondaryButton
+              label={t.import.emptyManualAdd}
+              onPress={() => router.push('/(tabs)/add/manual')}
+              style={{ marginTop: 16 }}
+            />
+          </View>
         ) : (
           <>
             <GlassCard style={styles.banner}>

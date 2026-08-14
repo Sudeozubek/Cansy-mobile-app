@@ -5,9 +5,10 @@ import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 import {
-  extractSubscriptionsFromImage,
-  extractSubscriptionsFromText,
-} from './ai-extractor.js';
+  extractCandidatesFromImage,
+  extractCandidatesFromPdfBuffer,
+  extractCandidatesFromStatementText,
+} from './extraction-pipeline.js';
 import { extractTextFromPdf } from './pdf-parser.js';
 
 function defaultRenewalDate(): Date {
@@ -95,15 +96,11 @@ export class ImportService {
 
     try {
       const text = await extractTextFromPdf(buffer);
-      if (!text) {
-        throw new AppError(
-          'VALIDATION_ERROR',
-          'PDF içinden metin okunamadı. Farklı bir belge dene.',
-          422,
-        );
-      }
-      const extraction = await extractSubscriptionsFromText(text);
-      return this.persistCandidates(job.id, 'pdf', extraction.candidates);
+      const candidates =
+        text && text.trim().length >= 40
+          ? await extractCandidatesFromStatementText(text)
+          : await extractCandidatesFromPdfBuffer(buffer);
+      return this.persistCandidates(job.id, 'pdf', candidates);
     } catch (error) {
       await prisma.importJob.update({
         where: { id: job.id },
@@ -131,8 +128,8 @@ export class ImportService {
     });
 
     try {
-      const extraction = await extractSubscriptionsFromImage(buffer, mimeType);
-      return this.persistCandidates(job.id, 'image', extraction.candidates);
+      const candidates = await extractCandidatesFromImage(buffer, mimeType);
+      return this.persistCandidates(job.id, 'image', candidates);
     } catch (error) {
       await prisma.importJob.update({
         where: { id: job.id },

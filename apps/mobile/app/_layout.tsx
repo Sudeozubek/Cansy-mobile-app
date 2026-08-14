@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack, router } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -12,11 +12,12 @@ import {
 } from '@/lib/push-notifications';
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { useAppColorScheme } from '@/lib/use-app-color-scheme';
-import { ThemeProvider } from '@/lib/theme-context';
+import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { bindAnalyticsAppState } from '@/lib/analytics';
 import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationListener';
 import { NativeAppearanceSync } from '@/components/NativeAppearanceSync';
 import { useAuthStore } from '@/store/auth-store';
+import { colors as colorTokens } from '../../../design/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Expo Go resume — ignore if already prevented
@@ -30,6 +31,31 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function RootStack() {
+  const { colors } = useTheme();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: 'none',
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    >
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen
+        name="subscription/[id]"
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen name="renewals" options={{ animation: 'none' }} />
+      <Stack.Screen name="notifications" options={{ animation: 'none' }} />
+      <Stack.Screen name="score" options={{ animation: 'none' }} />
+      <Stack.Screen name="auth" options={{ animation: 'fade' }} />
+      <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
@@ -76,17 +102,7 @@ export default function RootLayout() {
             <NativeAppearanceSync />
             <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
             <AnalyticsNavigationListener />
-            <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen
-                name="subscription/[id]"
-                options={{ animation: 'slide_from_right' }}
-              />
-              <Stack.Screen name="renewals" options={{ animation: 'none' }} />
-              <Stack.Screen name="score" options={{ animation: 'none' }} />
-              <Stack.Screen name="auth" options={{ animation: 'fade' }} />
-              <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
-            </Stack>
+            <RootStack />
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
@@ -95,5 +111,5 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, backgroundColor: colorTokens.light.bg },
 });

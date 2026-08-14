@@ -66,3 +66,36 @@ export function filterRenewalsWithinDays<T extends { daysUntilRenewal: number }>
 ): T[] {
   return items.filter((item) => item.daysUntilRenewal >= 0 && item.daysUntilRenewal <= maxDays);
 }
+
+/** Calendar month key for monthly savings insights — `YYYY-MM` in the user's timezone. */
+export function getInsightPeriodMonth(date: Date, timeZone = 'Europe/Istanbul'): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(date);
+
+  const year = parts.find((part) => part.type === 'year')?.value;
+  const month = parts.find((part) => part.type === 'month')?.value;
+  if (!year || !month) {
+    throw new Error('Unable to resolve insight period month');
+  }
+
+  return `${year}-${month}`;
+}
+
+/** Human label for `YYYY-MM` period keys — e.g. `Ağustos 2026`. */
+export function formatInsightPeriodLabel(periodMonth: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(periodMonth);
+  if (!match) {
+    throw new Error(`Invalid period month: ${periodMonth}`);
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) {
+    throw new Error(`Invalid period month: ${periodMonth}`);
+  }
+
+  return `${MONTH_LABELS_LONG_TR[month - 1]} ${year}`;
+}

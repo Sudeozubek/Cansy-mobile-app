@@ -110,6 +110,7 @@ model User {
   cancellationEvents CancellationEvent[]
   importJobs        ImportJob[]
   savingsEvents     SavingsEvent[]
+  savingsInsights   SavingsInsight[]
   loginEvents       UserLoginEvent[]
   sessions          UserSession[]
   analyticsEvents   AnalyticsEvent[]
@@ -307,6 +308,24 @@ model SavingsEvent {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
+  @@index([userId])
+}
+
+model SavingsInsight {
+  id          String   @id @default(cuid())
+  userId      String
+  periodMonth String
+  summary     String
+  highlights  Json
+  source      String
+  provider    String?
+  generatedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, periodMonth])
   @@index([userId])
 }
 

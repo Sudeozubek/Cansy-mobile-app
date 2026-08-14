@@ -46,7 +46,18 @@ export {
 
 export {
   filterRenewalsWithinDays,
+  formatInsightPeriodLabel,
   formatLongDate,
   formatShortDate,
+  getInsightPeriodMonth,
   sumAmounts,
 } from './dates.js';
+
+export {
+  detectRecurringCandidates,
+  detectRecurringFromStatementText,
+  normalizeMerchantKey,
+  parseStatementLines,
+  type ParsedTransaction,
+  type RecurringCandidate,
+} from './recurring-detection.js';

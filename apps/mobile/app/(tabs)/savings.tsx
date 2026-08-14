@@ -1,5 +1,6 @@
 import { Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SavingsInsightsCard } from '@/components/SavingsInsightsCard';
 import { QueryStateView } from '@/components/QueryStateView';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -60,6 +61,8 @@ export default function SavingsScreen() {
                 </Text>
                 <Text style={styles.hint}>{t.savings.potentialHint}</Text>
               </GlassCard>
+
+              <SavingsInsightsCard />
 
               {dashboard.confirmedSavings === 0 && dashboard.potentialSavings === 0 ? (
                 <Text style={styles.empty}>{t.savings.empty}</Text>

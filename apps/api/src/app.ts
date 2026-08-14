@@ -64,6 +64,8 @@ export async function buildApp(env = loadApiEnv()) {
     await registerDashboardRoutes(apiScope);
     await registerNotificationRoutes(apiScope, env.DATABASE_URL);
     await registerImportRoutes(apiScope);
+    const { registerInsightsRoutes } = await import('./modules/ai/insights.routes.js');
+    await registerInsightsRoutes(apiScope);
     await registerAnalyticsRoutes(apiScope);
   });
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { filterRenewalsWithinDays, formatLongDate, formatShortDate, sumAmounts } from './dates.js';
+import {
+  filterRenewalsWithinDays,
+  formatInsightPeriodLabel,
+  formatLongDate,
+  formatShortDate,
+  getInsightPeriodMonth,
+  sumAmounts,
+} from './dates.js';
 
 describe('formatShortDate', () => {
   it('formats ISO date as Turkish short label', () => {
@@ -36,5 +43,25 @@ describe('filterRenewalsWithinDays', () => {
 describe('sumAmounts', () => {
   it('sums and rounds to two decimals', () => {
     expect(sumAmounts([{ amount: 10.5 }, { amount: 20.333 }])).toBe(30.83);
+  });
+});
+
+describe('getInsightPeriodMonth', () => {
+  it('returns YYYY-MM in the user timezone', () => {
+    expect(
+      getInsightPeriodMonth(new Date('2026-08-14T12:00:00.000Z'), 'Europe/Istanbul'),
+    ).toBe('2026-08');
+  });
+
+  it('respects timezone boundaries around month rollover', () => {
+    expect(
+      getInsightPeriodMonth(new Date('2026-07-31T21:30:00.000Z'), 'Europe/Istanbul'),
+    ).toBe('2026-08');
+  });
+});
+
+describe('formatInsightPeriodLabel', () => {
+  it('formats period keys for Turkish UI', () => {
+    expect(formatInsightPeriodLabel('2026-08')).toBe('Ağustos 2026');
   });
 });
