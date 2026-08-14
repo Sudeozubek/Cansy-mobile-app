@@ -6,6 +6,10 @@ export function useCancelSubscription(subscriptionId: string) {
 
   const open = useMutation({
     mutationFn: () => cancellationApi.open(subscriptionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['subscriptions', subscriptionId] });
+    },
   });
 
   const confirm = useMutation({

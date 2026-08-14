@@ -11,6 +11,7 @@ import { registerDashboardRoutes } from './modules/dashboard/dashboard.routes.js
 import { registerImportRoutes } from './modules/import/import.routes.js';
 import { registerAnalyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { registerProviderRoutes } from './modules/providers/providers.routes.js';
+import { registerLegalRoutes } from './modules/legal/legal.routes.js';
 import { registerSubscriptionRoutes } from './modules/subscriptions/subscriptions.routes.js';
 
 export async function buildApp(env = loadApiEnv()) {
@@ -46,6 +47,8 @@ export async function buildApp(env = loadApiEnv()) {
     };
   });
 
+  await registerLegalRoutes(app);
+
   await app.register(
     async (authScope) => {
       await authScope.register(rateLimit, {
@@ -64,6 +67,8 @@ export async function buildApp(env = loadApiEnv()) {
     await registerDashboardRoutes(apiScope);
     await registerNotificationRoutes(apiScope, env.DATABASE_URL);
     await registerImportRoutes(apiScope);
+    const { registerInsightsRoutes } = await import('./modules/ai/insights.routes.js');
+    await registerInsightsRoutes(apiScope);
     await registerAnalyticsRoutes(apiScope);
   });
 

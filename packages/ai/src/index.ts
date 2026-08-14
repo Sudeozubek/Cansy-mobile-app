@@ -1,13 +1,21 @@
+import { GeminiProvider } from './providers/gemini.js';
 import { NvidiaProvider } from './providers/nvidia.js';
 import { OpenAIProvider } from './providers/openai.js';
 import { AIRouter } from './router.js';
 import type { AIConfig, AIProviderStatus } from './types.js';
 
+const DEFAULT_GEMINI_MODEL = 'gemini-3.1-flash-lite';
+const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
 const DEFAULT_NVIDIA_MODEL = 'meta/llama-3.1-8b-instruct';
 const DEFAULT_NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 
 export function createAIProviders(config: AIConfig) {
+  const gemini = new GeminiProvider(
+    config.geminiApiKey,
+    config.geminiModel ?? DEFAULT_GEMINI_MODEL,
+    config.geminiBaseUrl ?? DEFAULT_GEMINI_BASE_URL,
+  );
   const openai = new OpenAIProvider(config.openaiApiKey, config.openaiModel ?? DEFAULT_OPENAI_MODEL);
   const nvidia = new NvidiaProvider(
     config.nvidiaApiKey,
@@ -15,17 +23,22 @@ export function createAIProviders(config: AIConfig) {
     config.nvidiaBaseUrl ?? DEFAULT_NVIDIA_BASE_URL,
   );
 
-  return { openai, nvidia };
+  return { gemini, openai, nvidia };
 }
 
 export function createAIRouter(config: AIConfig): AIRouter {
-  const { openai, nvidia } = createAIProviders(config);
-  return new AIRouter(config, { openai, nvidia });
+  const { gemini, openai, nvidia } = createAIProviders(config);
+  return new AIRouter(config, { gemini, openai, nvidia });
 }
 
 export function getAIProviderStatus(config: AIConfig): AIProviderStatus {
-  const { openai, nvidia } = createAIProviders(config);
+  const { gemini, openai, nvidia } = createAIProviders(config);
   return {
+    gemini: {
+      configured: gemini.isConfigured(),
+      model: gemini.model,
+      baseUrl: config.geminiBaseUrl ?? DEFAULT_GEMINI_BASE_URL,
+    },
     openai: { configured: openai.isConfigured(), model: openai.model },
     nvidia: {
       configured: nvidia.isConfigured(),
@@ -38,9 +51,16 @@ export function getAIProviderStatus(config: AIConfig): AIProviderStatus {
 export { AIRouter } from './router.js';
 export {
   COMPLEX_TASKS,
+  getConfiguredProviderChain,
+  getConfiguredProviderChainForTask,
+  getNextProviderInChain,
+  getProviderChainForTask,
   getTaskTier,
+  PROVIDER_CHAIN,
   resolveProviderForTask,
   SIMPLE_TASKS,
+  VISION_PROVIDER_CHAIN,
+  VISION_TASKS,
   type AICompleteOptions,
   type AICompleteResult,
   type AIConfig,

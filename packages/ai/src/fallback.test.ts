@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { getFallbackProvider, isOpenAIBillingOrQuotaError } from './fallback.js';
+import { getNextProviderInChain, type AIConfig } from './types.js';
+import { isOpenAIBillingOrQuotaError } from './fallback.js';
+
+const config: AIConfig = {
+  geminiApiKey: 'gemini-test',
+  openaiApiKey: 'sk-test',
+  nvidiaApiKey: 'nvapi-test',
+};
 
 describe('isOpenAIBillingOrQuotaError', () => {
   it('detects credit exhaustion messages', () => {
@@ -23,14 +30,12 @@ describe('isOpenAIBillingOrQuotaError', () => {
   });
 });
 
-describe('getFallbackProvider', () => {
-  it('returns nvidia for openai billing errors', () => {
-    expect(
-      getFallbackProvider('openai', new Error('You have no credits remaining.')),
-    ).toBe('nvidia');
+describe('getNextProviderInChain', () => {
+  it('chains openai after gemini failure', () => {
+    expect(getNextProviderInChain('gemini', config)).toBe('openai');
   });
 
-  it('returns null for nvidia failures', () => {
-    expect(getFallbackProvider('nvidia', new Error('no credits'))).toBeNull();
+  it('returns null after nvidia', () => {
+    expect(getNextProviderInChain('nvidia', config)).toBeNull();
   });
 });

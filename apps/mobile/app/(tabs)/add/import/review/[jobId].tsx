@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,148 +8,231 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import type { ConfirmImportSelection } from '@cansy/validation';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
-import { PrimaryButton } from '@/components/ui/Button';
+import {
+  ImportReviewCandidateCard,
+  type ImportCandidateEdits,
+} from '@/components/ImportReviewCandidateCard';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
-import { formatMoney } from '@/lib/format';
 import { useConfirmImport, useImportJob } from '@/lib/hooks/use-import';
 import { ApiClientError } from '@/lib/api-client';
-import { t } from '@/lib/i18n';
-import { colors, typography } from '@/lib/theme';
+import {
+  trackImportCompleted,
+  trackImportFailedFromError,
+  trackImportReviewOpened,
+  type ImportSource,
+} from '@/lib/analytics-events';
+import { showAppAlert } from '@/lib/app-alert';
+import { navigateAfterSubscriptionsCreated } from '@/lib/navigation';
+import { useTranslation } from '@/lib/i18n/use-translation';
+import { typography } from '@/lib/theme';
+import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
+
+function buildDefaultEdits(
+  candidate: NonNullable<ReturnType<typeof useImportJob>['data']>['candidates'][number],
+): ImportCandidateEdits {
+  return {
+    amount: candidate.amount !== null ? String(candidate.amount) : '',
+    billingCycle: candidate.billingCycle ?? 'monthly',
+    nextRenewalDate: candidate.nextRenewalDate ?? '',
+  };
+}
 
 export default function ImportReviewScreen() {
-  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  const { t } = useTranslation();
+  const { jobId, source: sourceParam } = useLocalSearchParams<{
+    jobId: string;
+    source?: string | string[];
+  }>();
+  const rawSource = Array.isArray(sourceParam) ? sourceParam[0] : sourceParam;
+  const importSource: ImportSource = rawSource === 'image' ? 'image' : 'pdf';
+  const reviewTracked = useRef(false);
   const { data, isLoading } = useImportJob(jobId ?? '');
   const confirmImport = useConfirmImport();
-  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const bottomInset = useBottomTabInset();
+  const { colors: palette } = useTheme();
+  const styles = useThemedStyles((c) => ({
+    safe: { flex: 1, padding: 20 },
+    aiBanner: { marginBottom: 12 },
+    aiTitle: {
+      fontSize: typography.caption.fontSize,
+      fontWeight: '600',
+      color: c.indigo,
+      marginBottom: 4,
+    },
+    bannerText: {
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+      lineHeight: 18,
+    },
+    hintCard: { marginBottom: 16 },
+    list: { paddingBottom: 16 },
+    empty: { color: c.inkSecondary, marginTop: 24 },
+    footer: { paddingTop: 8 },
+  }));
 
-  const selectedIds = useMemo(() => {
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const [edits, setEdits] = useState<Record<string, ImportCandidateEdits>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!jobId || !data || reviewTracked.current) return;
+    reviewTracked.current = true;
+    trackImportReviewOpened({
+      jobId,
+      source: importSource,
+      candidateCount: data.candidates.length,
+    });
+  }, [jobId, data, importSource]);
+
+  useEffect(() => {
+    if (!data) return;
+    setEdits((prev) => {
+      const next = { ...prev };
+      for (const candidate of data.candidates) {
+        if (!next[candidate.id]) {
+          next[candidate.id] = buildDefaultEdits(candidate);
+        }
+      }
+      return next;
+    });
+  }, [data]);
+
+  const selectedCandidates = useMemo(() => {
     if (!data) return [];
-    return data.candidates.filter((c) => selected[c.id] !== false).map((c) => c.id);
+    return data.candidates.filter((candidate) => selected[candidate.id] !== false);
   }, [data, selected]);
 
   const toggle = (id: string) => {
     setSelected((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const toggleExpand = (id: string) => {
+    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const updateEdits = (id: string, patch: Partial<ImportCandidateEdits>) => {
+    setEdits((prev) => ({
+      ...prev,
+      [id]: { ...prev[id]!, ...patch },
+    }));
+  };
+
+  const buildSelections = (): ConfirmImportSelection[] | null => {
+    const selections: ConfirmImportSelection[] = [];
+
+    for (const candidate of selectedCandidates) {
+      const edit = edits[candidate.id];
+      if (!edit) continue;
+
+      const parsedAmount = Number(edit.amount.replace(',', '.'));
+      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+        showAppAlert(t.import.invalidAmount);
+        return null;
+      }
+      if (edit.nextRenewalDate && !/^\d{4}-\d{2}-\d{2}$/.test(edit.nextRenewalDate)) {
+        showAppAlert(t.import.invalidDate);
+        return null;
+      }
+
+      selections.push({
+        candidateId: candidate.id,
+        amount: parsedAmount,
+        currency: candidate.currency ?? 'TRY',
+        billingCycle: edit.billingCycle,
+        ...(edit.nextRenewalDate ? { nextRenewalDate: edit.nextRenewalDate } : {}),
+      });
+    }
+
+    return selections;
+  };
+
   const handleConfirm = () => {
-    if (!jobId || selectedIds.length === 0) {
-      Alert.alert('Cansy', t.import.selectAtLeastOne);
+    if (!jobId || selectedCandidates.length === 0) {
+      showAppAlert(t.import.selectAtLeastOne);
       return;
     }
 
+    const selections = buildSelections();
+    if (!selections) return;
+
     void confirmImport
-      .mutateAsync({ jobId, candidateIds: selectedIds })
+      .mutateAsync({ jobId, selections })
       .then((result) => {
-        Alert.alert('Cansy', t.import.success.replace('{count}', String(result.createdCount)), [
-          {
-            text: t.common.continue,
-            onPress: () => router.replace('/(tabs)/subscriptions'),
-          },
-        ]);
+        trackImportCompleted({
+          jobId,
+          createdCount: result.createdCount,
+          selectedCount: selections.length,
+        });
+        navigateAfterSubscriptionsCreated(result.subscriptions);
       })
       .catch((error) => {
+        trackImportFailedFromError({ stage: 'confirm', jobId, source: importSource }, error);
         const message = error instanceof ApiClientError ? error.message : t.import.error;
-        Alert.alert('Cansy', message);
+        showAppAlert(message);
       });
   };
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenHeader onBack={() => router.push('/(tabs)/add/import')} />
         <ScreenTitle subtitle={t.import.reviewSubtitle}>{t.import.reviewTitle}</ScreenTitle>
 
         {isLoading || !data ? (
-          <ActivityIndicator color={colors.light.indigo} style={{ marginTop: 40 }} />
+          <ActivityIndicator color={palette.indigo} style={{ marginTop: 40 }} />
         ) : data.candidates.length === 0 ? (
-          <Text style={styles.empty}>{t.import.emptyCandidates}</Text>
+          <View>
+            <Text style={styles.empty}>{t.import.emptyCandidates}</Text>
+            <SecondaryButton
+              label={t.import.emptyManualAdd}
+              onPress={() => router.push('/(tabs)/add/manual')}
+              style={{ marginTop: 16 }}
+            />
+          </View>
         ) : (
           <>
-            <GlassCard style={styles.banner}>
+            <GlassCard style={styles.aiBanner} contentPadding={14}>
+              <Text style={styles.aiTitle}>{t.import.aiBannerTitle}</Text>
+              <Text style={styles.bannerText}>{t.import.aiBannerBody}</Text>
+            </GlassCard>
+
+            <GlassCard style={styles.hintCard}>
               <Text style={styles.bannerText}>{t.import.reviewHint}</Text>
             </GlassCard>
 
-            <ScrollView contentContainerStyle={styles.list}>
-              {data.candidates.map((candidate) => {
-                const isOn = selected[candidate.id] ?? true;
-                return (
-                  <Pressable key={candidate.id} onPress={() => toggle(candidate.id)}>
-                    <GlassCard style={[styles.card, isOn && styles.cardSelected]}>
-                      <View style={styles.row}>
-                        <Ionicons
-                          name={isOn ? 'checkbox' : 'square-outline'}
-                          size={22}
-                          color={isOn ? colors.light.indigo : colors.light.inkTertiary}
-                        />
-                        <View style={styles.body}>
-                          <Text style={styles.name}>
-                            {candidate.providerName ?? candidate.merchant}
-                          </Text>
-                          <Text style={styles.meta}>
-                            {candidate.amount
-                              ? formatMoney(candidate.amount, candidate.currency ?? 'TRY')
-                              : '—'}
-                            {candidate.billingCycle ? ` · ${candidate.billingCycle}` : ''}
-                          </Text>
-                          {candidate.confidence !== null ? (
-                            <Text style={styles.confidence}>
-                              {t.import.confidence.replace(
-                                '{pct}',
-                                String(Math.round(candidate.confidence * 100)),
-                              )}
-                            </Text>
-                          ) : null}
-                        </View>
-                      </View>
-                    </GlassCard>
-                  </Pressable>
-                );
-              })}
+            <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+              {data.candidates.map((candidate) => (
+                <ImportReviewCandidateCard
+                  key={candidate.id}
+                  candidate={candidate}
+                  selected={selected[candidate.id] !== false}
+                  edits={edits[candidate.id] ?? buildDefaultEdits(candidate)}
+                  expanded={expanded[candidate.id] ?? false}
+                  onToggle={() => toggle(candidate.id)}
+                  onToggleExpand={() => toggleExpand(candidate.id)}
+                  onEditChange={(patch) => updateEdits(candidate.id, patch)}
+                />
+              ))}
             </ScrollView>
 
-            <PrimaryButton
-              label={t.import.confirmSelected.replace('{count}', String(selectedIds.length || data.candidates.length))}
-              onPress={handleConfirm}
-              loading={confirmImport.isPending}
-            />
+            <View style={styles.footer}>
+              <PrimaryButton
+                label={t.import.confirmSelected.replace(
+                  '{count}',
+                  String(selectedCandidates.length),
+                )}
+                onPress={handleConfirm}
+                loading={confirmImport.isPending}
+              />
+            </View>
           </>
         )}
       </SafeAreaView>
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
-  banner: { marginBottom: 16 },
-  bannerText: {
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-    lineHeight: 18,
-  },
-  list: { paddingBottom: 16 },
-  card: { marginBottom: 10 },
-  cardSelected: { borderColor: colors.light.indigo },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  body: { flex: 1 },
-  name: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-  },
-  meta: {
-    marginTop: 4,
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-  },
-  confidence: {
-    marginTop: 4,
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkTertiary,
-  },
-  empty: { color: colors.light.inkSecondary, marginTop: 24 },
-});

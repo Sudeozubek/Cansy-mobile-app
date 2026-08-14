@@ -2,6 +2,8 @@ import type { UserPublic } from '@cansy/shared-types';
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { authApi } from '@/lib/auth-api';
+import { replayPendingAnalytics } from '@/lib/analytics';
+import { trackLoginCompleted, trackRegisterCompleted } from '@/lib/analytics-events';
 import { ApiClientError } from '@/lib/api-request';
 import {
   ACCESS_TOKEN_KEY,
@@ -126,6 +128,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: result.tokens.accessToken,
       refreshToken: result.tokens.refreshToken,
     });
+    trackLoginCompleted();
+    await replayPendingAnalytics();
     void import('@/lib/push-notifications').then(({ syncPushTokenWithApi }) =>
       syncPushTokenWithApi(),
     );
@@ -139,6 +143,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: result.tokens.accessToken,
       refreshToken: result.tokens.refreshToken,
     });
+    trackRegisterCompleted();
+    await replayPendingAnalytics();
     void import('@/lib/push-notifications').then(({ syncPushTokenWithApi }) =>
       syncPushTokenWithApi(),
     );

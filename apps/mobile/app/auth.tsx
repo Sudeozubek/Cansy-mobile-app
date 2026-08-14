@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PasswordStrengthMeter } from '@/components/PasswordStrengthMeter';
@@ -8,13 +8,15 @@ import { PrimaryButton } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { sanitizePersonNameInput } from '@cansy/validation';
 import { resolveAuthErrorMessage, validateAuthForm } from '@/lib/auth-errors';
-import { t } from '@/lib/i18n';
-import { colors, typography } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n/use-translation';
+import { typography } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
+import { useThemedStyles } from '@/lib/use-theme';
 
 type AuthMode = 'login' | 'register';
 
 export default function AuthScreen() {
+  const { t } = useTranslation();
   const login = useAuthStore((s) => s.login);
   const register = useAuthStore((s) => s.register);
   const resetOnboarding = useAuthStore((s) => s.resetOnboarding);
@@ -25,6 +27,51 @@ export default function AuthScreen() {
   const [lastName, setLastName] = useState('');
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const styles = useThemedStyles((c) => ({
+    container: {
+      flex: 1,
+      padding: 24,
+      justifyContent: 'center',
+    },
+    wordmark: {
+      fontSize: 36,
+      fontWeight: '600',
+      color: c.inkNavy,
+      marginBottom: 24,
+      textAlign: 'center',
+    },
+    tabs: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      gap: 24,
+      marginBottom: 16,
+    },
+    tabButton: { paddingVertical: 8 },
+    tabLabel: {
+      fontSize: typography.body.fontSize,
+      color: c.inkTertiary,
+      fontWeight: '500',
+    },
+    tabLabelActive: { color: c.indigo },
+    formError: {
+      marginBottom: 12,
+      fontSize: typography.caption.fontSize,
+      color: c.danger,
+      lineHeight: 18,
+    },
+    trust: {
+      marginTop: 16,
+      textAlign: 'center',
+      color: c.inkSecondary,
+      fontSize: typography.caption.fontSize,
+    },
+    devLink: { marginTop: 20, alignSelf: 'center', padding: 8 },
+    devLinkText: {
+      fontSize: typography.caption.fontSize,
+      color: c.indigo,
+      textDecorationLine: 'underline',
+    },
+  }));
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -137,55 +184,9 @@ export default function AuthScreen() {
           }}
           style={styles.devLink}
         >
-          <Text style={styles.devLinkText}>Onboarding'i tekrar göster</Text>
+          <Text style={styles.devLinkText}>{t.auth.replayOnboarding}</Text>
         </Pressable>
       ) : null}
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  wordmark: {
-    fontSize: 36,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  tabs: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 24,
-    marginBottom: 16,
-  },
-  tabButton: { paddingVertical: 8 },
-  tabLabel: {
-    fontSize: typography.body.fontSize,
-    color: colors.light.inkTertiary,
-    fontWeight: '500',
-  },
-  tabLabelActive: { color: colors.light.indigo },
-  formError: {
-    marginBottom: 12,
-    fontSize: typography.caption.fontSize,
-    color: colors.light.danger,
-    lineHeight: 18,
-  },
-  trust: {
-    marginTop: 16,
-    textAlign: 'center',
-    color: colors.light.inkSecondary,
-    fontSize: typography.caption.fontSize,
-  },
-  devLink: { marginTop: 20, alignSelf: 'center', padding: 8 },
-  devLinkText: {
-    fontSize: typography.caption.fontSize,
-    color: colors.light.indigo,
-    textDecorationLine: 'underline',
-  },
-});

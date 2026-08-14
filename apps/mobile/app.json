@@ -2,6 +2,7 @@
   "expo": {
     "name": "Cansy",
     "slug": "cansy",
+    "owner": "sudeozubeks-team",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,18 +12,28 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F7F8FC"
+      "backgroundColor": "#F3F1FA",
+      "dark": {
+        "backgroundColor": "#0C1222"
+      }
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.cansy.app"
+      "bundleIdentifier": "com.cansy.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Abonelik faturalarını ve ekran görüntülerini içe aktarmak için galeri erişimi gerekir.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F7F8FC"
+        "backgroundColor": "#F3F1FA"
       },
-      "package": "com.cansy.app"
+      "package": "com.cansy.app",
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -30,13 +41,18 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
+          "icon": "./assets/notification-icon.png",
           "color": "#4F46E5"
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5bd3be4f-a755-461b-a711-b9802bb3deb1"
+      }
     }
   }
 }

@@ -43,6 +43,18 @@ export function getCountdownUrgency(daysLeft: number): CountdownUrgency {
 
 export type CansyScoreBand = 'good' | 'review' | 'attention';
 
+export type CansyScoreReasonCode =
+  | 'high_spend_share'
+  | 'significant_spend_share'
+  | 'meaningful_spend_share'
+  | 'weekly_billing'
+  | 'major_price_increase'
+  | 'moderate_price_increase'
+  | 'renewal_within_3_days'
+  | 'renewal_within_7_days'
+  | 'marked_for_review'
+  | 'balanced';
+
 export function getCansyScoreBand(score: number): CansyScoreBand {
   if (score >= 80) return 'good';
   if (score >= 50) return 'review';
@@ -89,51 +101,52 @@ export function calculateCansyScore(input: CansyScoreInput): number {
   return Math.max(0, Math.min(100, score));
 }
 
-/** Human-readable factors behind a subscription score (Turkish UI copy). */
-export function getCansyScoreReasons(input: CansyScoreInput): string[] {
-  const reasons: string[] = [];
+/** Deterministic factor codes behind a subscription score (UI translates). */
+export function getCansyScoreReasons(input: CansyScoreInput): CansyScoreReasonCode[] {
+  const reasons: CansyScoreReasonCode[] = [];
   const monthly = toMonthlyAmount(input.amount, input.cycle);
 
   if (input.portfolioMonthlyTotal > 0) {
     const share = monthly / input.portfolioMonthlyTotal;
     if (share > 0.35) {
-      reasons.push('Toplam harcamanın büyük bir payını oluşturuyor.');
+      reasons.push('high_spend_share');
     } else if (share > 0.2) {
-      reasons.push('Aylık bütçende önemli bir paya sahip.');
+      reasons.push('significant_spend_share');
     } else if (share > 0.1) {
-      reasons.push('Harcamalarının anlamlı bir kısmını oluşturuyor.');
+      reasons.push('meaningful_spend_share');
     }
   }
 
   if (input.cycle === 'weekly') {
-    reasons.push('Haftalık faturalandırma daha sık yenileme demek.');
+    reasons.push('weekly_billing');
   }
 
   if (input.recentPriceIncreasePercent !== undefined) {
     if (input.recentPriceIncreasePercent >= 20) {
-      reasons.push('Son dönemde belirgin fiyat artışı var.');
+      reasons.push('major_price_increase');
     } else if (input.recentPriceIncreasePercent >= 10) {
-      reasons.push('Yakın zamanda fiyat artışı yapıldı.');
+      reasons.push('moderate_price_increase');
     }
   }
 
   if (input.daysUntilRenewal <= 3) {
-    reasons.push('Yenileme 3 gün içinde.');
+    reasons.push('renewal_within_3_days');
   } else if (input.daysUntilRenewal <= 7) {
-    reasons.push('Yenileme bir hafta içinde.');
+    reasons.push('renewal_within_7_days');
   }
 
   if (input.userMarkedForReview) {
-    reasons.push('İnceleme için işaretlendi.');
+    reasons.push('marked_for_review');
   }
 
   if (reasons.length === 0) {
-    reasons.push('Dengeli görünüyor.');
+    reasons.push('balanced');
   }
 
   return reasons;
 }
 
+/** @deprecated Use mobile i18n (`score.bands`) — kept for legacy callers. */
 export function getCansyScoreLabel(band: CansyScoreBand): string {
   switch (band) {
     case 'good':

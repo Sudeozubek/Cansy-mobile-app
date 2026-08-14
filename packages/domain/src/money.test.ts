@@ -77,7 +77,7 @@ describe('getCansyScoreReasons', () => {
       portfolioMonthlyTotal: 1000,
       daysUntilRenewal: 20,
     });
-    expect(reasons).toContain('Dengeli görünüyor.');
+    expect(reasons).toContain('balanced');
   });
 
   it('flags imminent renewal', () => {
@@ -87,6 +87,6 @@ describe('getCansyScoreReasons', () => {
       portfolioMonthlyTotal: 1000,
       daysUntilRenewal: 2,
     });
-    expect(reasons).toContain('Yenileme 3 gün içinde.');
+    expect(reasons).toContain('renewal_within_3_days');
   });
 });

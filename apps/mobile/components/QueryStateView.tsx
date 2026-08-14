@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 interface QueryStateViewProps<T> {
@@ -19,6 +19,7 @@ export function QueryStateView<T>({
   onRetry,
   children,
 }: QueryStateViewProps<T>) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     spinner: { marginTop: 40 },
@@ -36,7 +37,7 @@ export function QueryStateView<T>({
       backgroundColor: c.indigo,
     },
     retryText: {
-      color: '#FFFFFF',
+      color: c.onPrimary,
       fontSize: typography.caption.fontSize,
       fontWeight: '600',
     },

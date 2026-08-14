@@ -3,6 +3,9 @@ import { loadApiEnv } from '@cansy/config';
 
 export function getAIConfig(env = loadApiEnv()): AIConfig {
   return {
+    geminiApiKey: env.GEMINI_API_KEY,
+    geminiModel: env.GEMINI_MODEL,
+    geminiBaseUrl: env.GEMINI_API_BASE_URL,
     openaiApiKey: env.OPENAI_API_KEY,
     openaiModel: env.OPENAI_MODEL,
     nvidiaApiKey: env.NVIDIA_API_KEY,

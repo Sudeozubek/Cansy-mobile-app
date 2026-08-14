@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { formatMoney } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -20,12 +20,14 @@ export function SavingsSummaryCard({
   potentialAmount,
   currency = 'TRY',
 }: SavingsSummaryCardProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const gradientId = useId().replace(/:/g, '');
   const styles = useThemedStyles((c) => ({
     row: {
       flexDirection: 'row',
       minHeight: 96,
+      overflow: 'hidden',
     },
     gradientLayer: {
       position: 'absolute',

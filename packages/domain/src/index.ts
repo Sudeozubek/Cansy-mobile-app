@@ -11,6 +11,7 @@ export {
   toMonthlyAmount,
   type CansyScoreBand,
   type CansyScoreInput,
+  type CansyScoreReasonCode,
   type CountdownUrgency,
 } from './money.js';
 
@@ -43,3 +44,21 @@ export {
   type MonthlySpendPoint,
   type SubscriptionSpendSnapshot,
 } from './spending-history.js';
+
+export {
+  filterRenewalsWithinDays,
+  formatInsightPeriodLabel,
+  formatLongDate,
+  formatShortDate,
+  getInsightPeriodMonth,
+  sumAmounts,
+} from './dates.js';
+
+export {
+  detectRecurringCandidates,
+  detectRecurringFromStatementText,
+  normalizeMerchantKey,
+  parseStatementLines,
+  type ParsedTransaction,
+  type RecurringCandidate,
+} from './recurring-detection.js';

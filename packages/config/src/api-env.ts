@@ -12,6 +12,12 @@ const envSchema = z.object({
   UPLOAD_MAX_SIZE_MB: z.coerce.number().int().positive().default(10),
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-3.1-flash-lite'),
+  GEMINI_API_BASE_URL: z
+    .string()
+    .url()
+    .default('https://generativelanguage.googleapis.com/v1beta'),
   NVIDIA_API_KEY: z.string().optional(),
   NVIDIA_API_BASE_URL: z.string().url().default('https://integrate.api.nvidia.com/v1'),
   NVIDIA_MODEL: z.string().default('meta/llama-3.1-8b-instruct'),

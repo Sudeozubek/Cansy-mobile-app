@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { SubscriptionPublic } from '@cansy/shared-types';
 import { subscriptionsApi } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth-store';
 
@@ -40,9 +41,23 @@ export function useDeleteSubscription() {
 
   return useMutation({
     mutationFn: (id: string) => subscriptionsApi.delete(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
-      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['subscriptions'] });
+      const previous = queryClient.getQueryData<SubscriptionPublic[]>(['subscriptions']);
+      queryClient.setQueryData<SubscriptionPublic[]>(['subscriptions'], (current) =>
+        current?.filter((item) => item.id !== id) ?? [],
+      );
+      return { previous };
+    },
+    onError: (_error, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['subscriptions'], context.previous);
+      }
+    },
+    onSettled: (_data, _error, id) => {
+      void queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.removeQueries({ queryKey: ['subscriptions', id] });
     },
   });
 }

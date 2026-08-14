@@ -1,5 +1,5 @@
-import { getFallbackProvider } from './fallback.js';
 import {
+  getNextProviderInChain,
   resolveProviderForTask,
   type AICompleteOptions,
   type AICompleteResult,
@@ -25,39 +25,34 @@ export class AIRouter {
     messages: AIMessage[],
     options?: AICompleteOptions,
   ): Promise<AICompleteResult> {
-    const providerId = this.resolveProvider(task);
-    const provider = this.providers[providerId];
+    let providerId: AIProviderId | null = this.resolveProvider(task);
+    let lastError: unknown;
 
-    if (!provider.isConfigured()) {
-      throw new Error(`AI provider "${providerId}" is not configured.`);
-    }
+    while (providerId) {
+      const provider = this.providers[providerId];
 
-    try {
-      const content = await provider.complete(messages, options);
-      return {
-        content,
-        provider: providerId,
-        model: provider.model,
-        task,
-      };
-    } catch (error) {
-      const fallbackId = getFallbackProvider(providerId, error);
-      if (!fallbackId) {
-        throw error;
+      if (!provider.isConfigured()) {
+        providerId = getNextProviderInChain(providerId, this.config, task);
+        continue;
       }
 
-      const fallback = this.providers[fallbackId];
-      if (!fallback.isConfigured()) {
-        throw error;
+      try {
+        const content = await provider.complete(messages, options);
+        return {
+          content,
+          provider: providerId,
+          model: provider.model,
+          task,
+        };
+      } catch (error) {
+        lastError = error;
+        providerId = getNextProviderInChain(providerId, this.config, task);
       }
-
-      const content = await fallback.complete(messages, options);
-      return {
-        content,
-        provider: fallbackId,
-        model: fallback.model,
-        task,
-      };
     }
+
+    if (lastError instanceof Error) {
+      throw lastError;
+    }
+    throw new Error('All configured AI providers failed.');
   }
 }

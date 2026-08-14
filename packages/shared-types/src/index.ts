@@ -85,3 +85,4 @@ export * from './dashboard.js';
 export * from './reminders.js';
 export * from './import.js';
 export * from './user.js';
+export * from './insights.js';

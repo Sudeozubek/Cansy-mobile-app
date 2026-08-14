@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
-  FlatList,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -11,12 +11,18 @@ import { openSubscriptionDetail } from '@/lib/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import type { SubscriptionPublic } from '@cansy/shared-types';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
+import { GlassCard } from '@/components/ui/GlassCard';
 import { QueryStateView } from '@/components/QueryStateView';
 import { SubscriptionCard } from '@/components/SubscriptionCard';
+import { SwipeableCancelledSubscriptionRow } from '@/components/SwipeableCancelledSubscriptionRow';
 import { ScreenTitle } from '@/components/ui/Typography';
-import { useSubscriptions } from '@/lib/hooks/use-subscriptions';
+import { ApiClientError } from '@/lib/api-client';
+import { trackSubscriptionDeleted } from '@/lib/analytics-events';
+import { showAppAlert } from '@/lib/app-alert';
+import { useDeleteSubscription, useSubscriptions } from '@/lib/hooks/use-subscriptions';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 type SubscriptionFilter = 'all' | 'active' | 'upcoming' | 'cancelled';
@@ -24,6 +30,7 @@ type SubscriptionFilter = 'all' | 'active' | 'upcoming' | 'cancelled';
 const FILTERS: SubscriptionFilter[] = ['all', 'active', 'upcoming', 'cancelled'];
 
 function filterLabel(filter: SubscriptionFilter): string {
+  const t = getT();
   switch (filter) {
     case 'all':
       return t.subscriptions.filterAll;
@@ -53,12 +60,92 @@ function matchesFilter(item: SubscriptionPublic, filter: SubscriptionFilter): bo
   }
 }
 
+function isActiveSubscription(item: SubscriptionPublic): boolean {
+  return item.status !== 'cancelled';
+}
+
+function SubscriptionSection({
+  label,
+  items,
+  onDelete,
+}: {
+  label: string;
+  items: SubscriptionPublic[];
+  onDelete?: (id: string) => void;
+}) {
+  const styles = useThemedStyles((c) => ({
+    sectionLabel: {
+      fontSize: typography.label.fontSize,
+      letterSpacing: typography.label.letterSpacing,
+      textTransform: 'uppercase',
+      color: c.inkTertiary,
+      marginBottom: 10,
+      marginTop: 4,
+    },
+    listCard: { marginBottom: 20 },
+  }));
+
+  if (items.length === 0) return null;
+
+  return (
+    <>
+      <Text style={styles.sectionLabel}>{label}</Text>
+      <GlassCard contentPadding={12} style={styles.listCard}>
+        {items.map((item, index) => {
+          const showDivider = index < items.length - 1;
+          const onPress = () => openSubscriptionDetail(item.id, 'subscriptions');
+
+          if (item.status === 'cancelled' && onDelete) {
+            return (
+              <SwipeableCancelledSubscriptionRow
+                key={item.id}
+                subscription={item}
+                showDivider={showDivider}
+                onPress={onPress}
+                onDelete={onDelete}
+              />
+            );
+          }
+
+          return (
+            <SubscriptionCard
+              key={item.id}
+              subscription={item}
+              showDivider={showDivider}
+              onPress={onPress}
+            />
+          );
+        })}
+      </GlassCard>
+    </>
+  );
+}
+
 export default function SubscriptionsScreen() {
+  const { t } = useTranslation();
   const { data, isPending, isError, refetch } = useSubscriptions();
+  const deleteSubscription = useDeleteSubscription();
   const [filter, setFilter] = useState<SubscriptionFilter>('all');
   const [query, setQuery] = useState('');
   const { colors } = useTheme();
   const bottomInset = useBottomTabInset();
+
+  const handleDeleteCancelled = (id: string) => {
+    deleteSubscription.mutate(id, {
+      onSuccess: () => {
+        trackSubscriptionDeleted({
+          subscriptionId: id,
+          source: 'list_swipe',
+          wasCancelled: true,
+        });
+      },
+      onError: (error) => {
+        const message =
+          error instanceof ApiClientError ? error.message : t.errors.deleteSubscription;
+        showAppAlert(message);
+      },
+    });
+  };
   const styles = useThemedStyles((c) => ({
     safe: { flex: 1, padding: 20 },
     searchWrap: {
@@ -90,15 +177,8 @@ export default function SubscriptionsScreen() {
     },
     filterChipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
     filterText: { fontSize: typography.caption.fontSize, fontWeight: '500', color: c.inkNavy },
-    filterTextSelected: { color: '#FFFFFF' },
-    sectionLabel: {
-      fontSize: typography.label.fontSize,
-      letterSpacing: typography.label.letterSpacing,
-      textTransform: 'uppercase',
-      color: c.inkTertiary,
-      marginBottom: 10,
-    },
-    list: { paddingBottom: 24 },
+    filterTextSelected: { color: c.onPrimary },
+    scroll: { flexGrow: 1 },
     placeholder: { color: c.ink, fontWeight: '500' },
     hint: { color: c.inkSecondary, marginTop: 8 },
   }));
@@ -113,23 +193,23 @@ export default function SubscriptionsScreen() {
     });
   }, [data, filter, query]);
 
+  const activeItems = useMemo(
+    () => filtered.filter(isActiveSubscription),
+    [filtered],
+  );
+  const cancelledItems = useMemo(
+    () => filtered.filter((item) => item.status === 'cancelled'),
+    [filtered],
+  );
+
+  const showSplitSections = filter === 'all' && cancelledItems.length > 0;
+  const sectionLabel =
+    filter === 'cancelled' ? t.subscriptions.sectionCancelled : t.subscriptions.sectionActive;
+
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenTitle>{t.tabs.subscriptions}</ScreenTitle>
-
-        <View style={styles.searchWrap}>
-          <Ionicons name="search" size={18} color={colors.inkTertiary} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t.subscriptions.searchPlaceholder}
-            placeholderTextColor={colors.inkTertiary}
-            style={styles.searchInput}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
 
         <View style={styles.filterRow}>
           {FILTERS.map((item) => {
@@ -148,6 +228,19 @@ export default function SubscriptionsScreen() {
           })}
         </View>
 
+        <View style={styles.searchWrap}>
+          <Ionicons name="search" size={18} color={colors.inkTertiary} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t.subscriptions.searchPlaceholder}
+            placeholderTextColor={colors.inkTertiary}
+            style={styles.searchInput}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        </View>
+
         <QueryStateView
           isPending={isPending}
           isError={isError}
@@ -163,21 +256,30 @@ export default function SubscriptionsScreen() {
             ) : filtered.length === 0 ? (
               <Text style={styles.placeholder}>{t.subscriptions.empty}</Text>
             ) : (
-              <>
-                <Text style={styles.sectionLabel}>{t.subscriptions.sectionActive}</Text>
-                <FlatList
-                  data={filtered}
-                  keyExtractor={(item) => item.id}
-                  contentContainerStyle={styles.list}
-                  showsVerticalScrollIndicator={false}
-                  renderItem={({ item }) => (
-                    <SubscriptionCard
-                      subscription={item}
-                      onPress={() => openSubscriptionDetail(item.id, 'subscriptions')}
+              <ScrollView
+                contentContainerStyle={styles.scroll}
+                showsVerticalScrollIndicator={false}
+              >
+                {showSplitSections ? (
+                  <>
+                    <SubscriptionSection
+                      label={t.subscriptions.sectionActive}
+                      items={activeItems}
                     />
-                  )}
-                />
-              </>
+                    <SubscriptionSection
+                      label={t.subscriptions.sectionCancelled}
+                      items={cancelledItems}
+                      onDelete={handleDeleteCancelled}
+                    />
+                  </>
+                ) : (
+                  <SubscriptionSection
+                    label={sectionLabel}
+                    items={filtered}
+                    onDelete={filter === 'cancelled' ? handleDeleteCancelled : undefined}
+                  />
+                )}
+              </ScrollView>
             )
           }
         </QueryStateView>

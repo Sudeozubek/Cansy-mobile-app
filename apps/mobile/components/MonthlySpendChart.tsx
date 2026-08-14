@@ -11,7 +11,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -66,6 +66,7 @@ function toAreaPath(
 }
 
 export function MonthlySpendChart({ points }: MonthlySpendChartProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     sectionTitle: {
@@ -76,8 +77,7 @@ export function MonthlySpendChart({ points }: MonthlySpendChartProps) {
     },
     chartWrap: {
       paddingTop: 4,
-      paddingBottom: 8,
-      paddingHorizontal: 4,
+      paddingBottom: 4,
     },
   }));
 
@@ -110,75 +110,73 @@ export function MonthlySpendChart({ points }: MonthlySpendChartProps) {
   }
 
   return (
-    <View>
+    <GlassCard contentPadding={16}>
       <Text style={styles.sectionTitle}>{t.home.monthlySpendChart}</Text>
-      <GlassCard>
-        <View style={styles.chartWrap}>
-          <Svg width="100%" height={CHART_HEIGHT} viewBox={`0 0 ${chart.width} ${CHART_HEIGHT}`}>
-            <Defs>
-              <LinearGradient id="spendArea" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.indigo} stopOpacity={0.22} />
-                <Stop offset="1" stopColor={colors.indigo} stopOpacity={0.02} />
-              </LinearGradient>
-            </Defs>
+      <View style={styles.chartWrap}>
+        <Svg width="100%" height={CHART_HEIGHT} viewBox={`0 0 ${chart.width} ${CHART_HEIGHT}`}>
+          <Defs>
+            <LinearGradient id="spendArea" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.indigo} stopOpacity={0.22} />
+              <Stop offset="1" stopColor={colors.indigo} stopOpacity={0.02} />
+            </LinearGradient>
+          </Defs>
 
-            {chart.ticks.map((tick) => {
-              const y = chart.baselineY - (tick / chart.max) * chart.plotHeight;
-              return (
-                <Line
-                  key={tick}
-                  x1={PLOT_LEFT}
-                  y1={y}
-                  x2={chart.width - PLOT_RIGHT}
-                  y2={y}
-                  stroke={colors.border}
-                  strokeWidth={1}
-                  strokeDasharray="4 6"
-                />
-              );
-            })}
-
-            {chart.areaPath ? <Path d={chart.areaPath} fill="url(#spendArea)" /> : null}
-            {chart.linePath ? (
-              <Path
-                d={chart.linePath}
-                stroke={colors.indigo}
-                strokeWidth={2.5}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+          {chart.ticks.map((tick) => {
+            const y = chart.baselineY - (tick / chart.max) * chart.plotHeight;
+            return (
+              <Line
+                key={tick}
+                x1={PLOT_LEFT}
+                y1={y}
+                x2={chart.width - PLOT_RIGHT}
+                y2={y}
+                stroke={colors.border}
+                strokeWidth={1}
+                strokeDasharray="4 6"
               />
-            ) : null}
+            );
+          })}
 
-            {chart.lastPoint ? (
-              <Circle
-                cx={chart.lastPoint.x}
-                cy={chart.lastPoint.y}
-                r={5}
-                fill={colors.indigo}
-                stroke={colors.surfaceSolid}
-                strokeWidth={2}
-              />
-            ) : null}
+          {chart.areaPath ? <Path d={chart.areaPath} fill="url(#spendArea)" /> : null}
+          {chart.linePath ? (
+            <Path
+              d={chart.linePath}
+              stroke={colors.indigo}
+              strokeWidth={2.5}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ) : null}
 
-            {chart.ticks.map((tick) => {
-              const y = chart.baselineY - (tick / chart.max) * chart.plotHeight;
-              return (
-                <SvgText
-                  key={`label-${tick}`}
-                  x={chart.width - 6}
-                  y={y + 4}
-                  fontSize={10}
-                  fill={colors.inkTertiary}
-                  textAnchor="end"
-                >
-                  {formatAxisMoney(tick)}
-                </SvgText>
-              );
-            })}
-          </Svg>
-        </View>
-      </GlassCard>
-    </View>
+          {chart.lastPoint ? (
+            <Circle
+              cx={chart.lastPoint.x}
+              cy={chart.lastPoint.y}
+              r={5}
+              fill={colors.indigo}
+              stroke={colors.surfaceSolid}
+              strokeWidth={2}
+            />
+          ) : null}
+
+          {chart.ticks.map((tick) => {
+            const y = chart.baselineY - (tick / chart.max) * chart.plotHeight;
+            return (
+              <SvgText
+                key={`label-${tick}`}
+                x={chart.width - 6}
+                y={y + 4}
+                fontSize={10}
+                fill={colors.inkTertiary}
+                textAnchor="end"
+              >
+                {formatAxisMoney(tick)}
+              </SvgText>
+            );
+          })}
+        </Svg>
+      </View>
+    </GlassCard>
   );
 }

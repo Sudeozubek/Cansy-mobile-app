@@ -1,3 +1,4 @@
+import type { ConfirmImportSelection } from '@cansy/validation';
 import type { ApiErrorBody, ImportConfirmResponse, ImportJobPublic } from '@cansy/shared-types';
 import { withAuthRetry } from '@/lib/authenticated-request';
 import { ApiClientError } from '@/lib/api-request';
@@ -50,14 +51,34 @@ async function postMultipartImport(
     type: file.type,
   } as unknown as Blob);
 
-  const response = await fetch(`${getApiBaseUrl()}/import/${endpoint}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: 'application/json',
-    },
-    body: form,
-  });
+  const controller = new AbortController();
+  const timeoutMs = endpoint === 'image' ? 90_000 : 120_000;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}/import/${endpoint}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+      body: form,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new ApiClientError(0, {
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'Analiz çok uzun sürdü. Daha küçük bir görüntü dene veya tekrar yükle.',
+        },
+      });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 
   const body = await response.text();
   return parseUploadResponse(response.status, body);
@@ -81,7 +102,7 @@ export function uploadImageImport(file: UploadFile) {
 
 export async function confirmImportJob(
   jobId: string,
-  candidateIds: string[],
+  selections: ConfirmImportSelection[],
 ): Promise<ImportConfirmResponse> {
   return withAuthRetry(async (accessToken) => {
     const response = await fetch(`${getApiBaseUrl()}/import/${jobId}/confirm`, {
@@ -91,7 +112,7 @@ export async function confirmImportJob(
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ candidateIds }),
+      body: JSON.stringify({ selections }),
     });
 
     const data = await response.json();

@@ -1,6 +1,6 @@
 import Svg, { Circle } from 'react-native-svg';
 import { Text, View } from 'react-native';
-import { getCansyScoreLabel } from '@cansy/domain';
+import { formatScoreBandLabel } from '@/lib/score-i18n';
 import type { CansyScoreBand } from '@cansy/domain';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
@@ -8,21 +8,20 @@ import { useTheme, useThemedStyles } from '@/lib/use-theme';
 interface CansyScoreRingProps {
   score: number;
   band: CansyScoreBand;
+  size?: number;
 }
 
-const SIZE = 88;
-const STROKE = 8;
-const RADIUS = (SIZE - STROKE) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-export function CansyScoreRing({ score, band }: CansyScoreRingProps) {
+export function CansyScoreRing({ score, band, size = 88 }: CansyScoreRingProps) {
+  const stroke = Math.max(5, Math.round(size * 0.09));
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
   const progress = Math.min(100, Math.max(0, score)) / 100;
-  const offset = CIRCUMFERENCE * (1 - progress);
+  const offset = circumference * (1 - progress);
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     wrap: {
-      width: SIZE,
-      height: SIZE,
+      width: size,
+      height: size,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -31,7 +30,7 @@ export function CansyScoreRing({ score, band }: CansyScoreRingProps) {
       alignItems: 'center',
     },
     score: {
-      fontSize: typography.h1.fontSize,
+      fontSize: size >= 72 ? typography.h1.fontSize : typography.h2.fontSize,
       fontWeight: '600',
       color: c.inkNavy,
     },
@@ -44,32 +43,32 @@ export function CansyScoreRing({ score, band }: CansyScoreRingProps) {
 
   return (
     <View style={styles.wrap}>
-      <Svg width={SIZE} height={SIZE}>
+      <Svg width={size} height={size}>
         <Circle
-          cx={SIZE / 2}
-          cy={SIZE / 2}
-          r={RADIUS}
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
           stroke={colors.lavenderSoft}
-          strokeWidth={STROKE}
+          strokeWidth={stroke}
           fill="none"
         />
         <Circle
-          cx={SIZE / 2}
-          cy={SIZE / 2}
-          r={RADIUS}
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
           stroke={colors.indigo}
-          strokeWidth={STROKE}
+          strokeWidth={stroke}
           fill="none"
-          strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+          strokeDasharray={`${circumference} ${circumference}`}
           strokeDashoffset={offset}
           strokeLinecap="round"
           rotation={-90}
-          origin={`${SIZE / 2}, ${SIZE / 2}`}
+          origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
       <View style={styles.center}>
         <Text style={styles.score}>{score}</Text>
-        <Text style={styles.label}>{getCansyScoreLabel(band)}</Text>
+        <Text style={styles.label}>{formatScoreBandLabel(band)}</Text>
       </View>
     </View>
   );

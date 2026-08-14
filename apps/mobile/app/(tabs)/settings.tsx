@@ -2,12 +2,14 @@ import { useState } from 'react';
 import {
   Alert,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { ReminderDayChips } from '@/components/ReminderDayChips';
 import { QueryStateView } from '@/components/QueryStateView';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { Button, GhostButton } from '@/components/ui/Button';
@@ -15,23 +17,29 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { deleteAccount } from '@/lib/account-api';
 import { ApiClientError } from '@/lib/api-client';
+import { showAppAlert } from '@/lib/app-alert';
+import { getPrivacyPolicyUrl } from '@/lib/config';
+import { openPrivacyPolicy, openSupportEmail } from '@/lib/open-legal-url';
 import { appVersion } from '@/lib/config';
 import { useReminderSettings, useUpdateReminderSettings } from '@/lib/hooks/use-reminder-settings';
 import { getUserFullName, THEME_PREFERENCES, type ThemePreference } from '@cansy/shared-types';
 import { typography } from '@/lib/theme';
 import { useUpdateThemePreference } from '@/lib/hooks/use-theme-preference';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 import { useAuthStore } from '@/store/auth-store';
+import { LanguageChips } from '@/components/LanguageChips';
+import type { AppLocale } from '@/lib/i18n/locale';
 
-function formatMemberSince(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString('tr-TR', {
+function formatMemberSince(isoDate: string, locale: AppLocale): string {
+  const dateLocale = locale === 'en' ? 'en-US' : 'tr-TR';
+  return new Date(isoDate).toLocaleDateString(dateLocale, {
     month: 'long',
     year: 'numeric',
   });
 }
 
-function themeLabel(preference: ThemePreference): string {
+function themeLabel(preference: ThemePreference, t: ReturnType<typeof useTranslation>['t']): string {
   switch (preference) {
     case 'system':
       return t.settings.themeSystem;
@@ -43,6 +51,7 @@ function themeLabel(preference: ThemePreference): string {
 }
 
 export default function SettingsScreen() {
+  const { t, locale, setLocale } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const { data: reminderSettings, isPending: remindersPending, isError: remindersError, refetch: refetchReminders } = useReminderSettings();
@@ -54,7 +63,8 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const bottomInset = useBottomTabInset();
   const styles = useThemedStyles((c) => ({
-    safe: { flex: 1, padding: 20 },
+    safe: { flex: 1 },
+    scroll: { padding: 20, flexGrow: 1 },
     profileCard: { marginBottom: 24 },
     profileName: { fontSize: typography.h2.fontSize, fontWeight: '600', color: c.inkNavy },
     profileEmail: { marginTop: 4, fontSize: typography.body.fontSize, color: c.inkSecondary },
@@ -83,7 +93,7 @@ export default function SettingsScreen() {
     },
     optionChipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
     optionText: { fontSize: typography.caption.fontSize, color: c.inkNavy, fontWeight: '500' },
-    optionTextSelected: { color: '#FFFFFF' },
+    optionTextSelected: { color: c.onPrimary },
     dangerCard: {
       marginBottom: 24,
       borderColor: 'rgba(239,68,68,0.2)',
@@ -123,11 +133,11 @@ export default function SettingsScreen() {
 
   const handleDeleteAccount = async () => {
     if (!deletePassword.trim()) {
-      Alert.alert('Cansy', t.settings.deletePasswordLabel);
+      showAppAlert(t.settings.deletePasswordLabel);
       return;
     }
 
-    Alert.alert('Cansy', t.settings.deleteAccountConfirm, [
+    Alert.alert(t.common.brandName, t.settings.deleteAccountConfirm, [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: t.settings.deleteAccountAction,
@@ -138,12 +148,13 @@ export default function SettingsScreen() {
               setDeleting(true);
               await deleteAccount(deletePassword);
               await logout();
-              Alert.alert('Cansy', t.settings.deleteAccountSuccess);
-              router.replace('/auth');
+              showAppAlert(t.settings.deleteAccountSuccess, {
+                onPress: () => router.replace('/auth'),
+              });
             } catch (error) {
               const message =
                 error instanceof ApiClientError ? error.message : t.settings.deleteAccountError;
-              Alert.alert('Cansy', message);
+              showAppAlert(message);
             } finally {
               setDeleting(false);
             }
@@ -157,7 +168,12 @@ export default function SettingsScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <ScreenTitle subtitle={user?.email}>{t.tabs.settings}</ScreenTitle>
 
         <GlassCard style={styles.profileCard}>
@@ -165,7 +181,7 @@ export default function SettingsScreen() {
           <Text style={styles.profileEmail}>{user?.email}</Text>
           {user?.createdAt ? (
             <Text style={styles.profileMeta}>
-              {t.settings.memberSince.replace('{date}', formatMemberSince(user.createdAt))}
+              {t.settings.memberSince.replace('{date}', formatMemberSince(user.createdAt, locale))}
             </Text>
           ) : null}
         </GlassCard>
@@ -180,25 +196,22 @@ export default function SettingsScreen() {
             onRetry={() => void refetchReminders()}
           >
             {(settings) => (
-              <View style={styles.optionRow}>
-                {settings.options.map((days: number) => {
-                  const selected = settings.defaultReminderDaysBefore === days;
-                  return (
-                    <Pressable
-                      key={days}
-                      style={[styles.optionChip, selected && styles.optionChipSelected]}
-                      onPress={() => updateReminders.mutate(days)}
-                      disabled={updateReminders.isPending}
-                    >
-                      <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                        {t.settings.daysBefore.replace('{days}', String(days))}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <ReminderDayChips
+                options={settings.options}
+                selected={settings.defaultReminderDaysBefore}
+                onSelect={(days) => updateReminders.mutate(days)}
+                disabled={updateReminders.isPending}
+              />
             )}
           </QueryStateView>
+        </GlassCard>
+
+        <Text style={styles.sectionLabel}>{t.settings.language}</Text>
+        <GlassCard style={styles.reminderCard}>
+          <LanguageChips
+            selected={locale}
+            onSelect={(next) => void setLocale(next)}
+          />
         </GlassCard>
 
         <Text style={styles.sectionLabel}>{t.settings.appearance}</Text>
@@ -214,7 +227,7 @@ export default function SettingsScreen() {
                   disabled={updateTheme.isPending}
                 >
                   <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                    {themeLabel(preference)}
+                    {themeLabel(preference, t)}
                   </Text>
                 </Pressable>
               );
@@ -255,7 +268,29 @@ export default function SettingsScreen() {
 
         <GhostButton label={t.auth.logout} onPress={() => void handleLogout()} />
 
+        <Text style={styles.sectionLabel}>{t.settings.legal}</Text>
+        <GlassCard style={styles.reminderCard}>
+          <GhostButton
+            label={t.settings.privacyPolicy}
+            onPress={() => {
+              void openPrivacyPolicy().then((opened) => {
+                if (!opened) {
+                  showAppAlert(t.settings.privacyUnavailable);
+                }
+              });
+            }}
+          />
+          {getPrivacyPolicyUrl() ? null : (
+            <Text style={styles.reminderHint}>{t.settings.privacyUnavailable}</Text>
+          )}
+          <GhostButton
+            label={t.settings.contactSupport}
+            onPress={() => void openSupportEmail()}
+          />
+        </GlassCard>
+
         <Text style={styles.version}>v{appVersion}</Text>
+        </ScrollView>
       </SafeAreaView>
     </AtmosphereBackground>
   );

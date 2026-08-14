@@ -21,24 +21,28 @@ export const colors = {
     danger: '#F04444',
     dangerSoft: 'rgba(240,68,68,0.08)',
 
-    // Neutrals
-    bg: '#F7F8FC',
-    surface: 'rgba(255,255,255,0.72)',
+    // Neutrals — soft lavender-white base so glass cards read clearly
+    bg: '#F3F1FA',
+    surface: 'rgba(255,255,255,0.78)',
     surfaceSolid: '#FFFFFF',
-    borderGlass: 'rgba(255,255,255,0.6)',
-    border: 'rgba(99,102,241,0.08)',
+    borderGlass: 'rgba(255,255,255,0.72)',
+    border: 'rgba(99,102,241,0.10)',
     ink: '#111827',
     inkNavy: '#172554',
     inkSecondary: '#6B7280',
     inkTertiary: '#9CA3AF',
 
     // Glass shadow
-    shadowGlass: 'rgba(79,70,229,0.06)',
+    shadowGlass: 'rgba(79,70,229,0.08)',
 
     // Atmosphere (for gradient blobs)
-    atmosphereIndigo: 'rgba(79,70,229,0.04)',
-    atmosphereLavender: 'rgba(165,180,252,0.03)',
-    atmosphereCyan: 'rgba(103,232,249,0.02)',
+    atmosphereIndigo: 'rgba(79,70,229,0.05)',
+    atmosphereLavender: 'rgba(165,180,252,0.05)',
+    atmosphereCyan: 'rgba(103,232,249,0.025)',
+    overlayScrim: 'rgba(15,23,42,0.45)',
+
+    // Text/icons on saturated brand surfaces (primary buttons, selected chips)
+    onPrimary: '#FFFFFF',
   },
   dark: {
     indigo: '#818CF8',
@@ -69,13 +73,16 @@ export const colors = {
     atmosphereIndigo: 'rgba(129,140,248,0.08)',
     atmosphereLavender: 'rgba(165,180,252,0.06)',
     atmosphereCyan: 'rgba(103,232,249,0.04)',
+    overlayScrim: 'rgba(0,0,0,0.72)',
+
+    onPrimary: '#FFFFFF',
   },
 } as const;
 
 export const glass = {
   light: {
-    backgroundColor: 'rgba(255,255,255,0.72)',
-    borderColor: 'rgba(255,255,255,0.6)',
+    backgroundColor: 'rgba(255,255,255,0.78)',
+    borderColor: 'rgba(255,255,255,0.72)',
     borderWidth: 1,
     // backdropFilter handled via BlurView in RN
   },

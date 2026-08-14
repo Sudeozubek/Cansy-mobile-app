@@ -4,21 +4,23 @@ import { router } from 'expo-router';
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CansyScoreRing } from '@/components/CansyScoreRing';
+import { HomeCansyScoreCard } from '@/components/HomeCansyScoreCard';
 import { MonthlySpendChart } from '@/components/MonthlySpendChart';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { QueryStateView } from '@/components/QueryStateView';
+import { RenewalTimelineRow } from '@/components/RenewalTimelineRow';
 import { SavingsSummaryCard } from '@/components/SavingsSummaryCard';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { formatMoney } from '@/lib/format';
 import { useDashboard } from '@/lib/hooks/use-dashboard';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 import { useAuthStore } from '@/store/auth-store';
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const { data, isPending, isError, refetch } = useDashboard();
   const greetingName = user ? getUserGreetingName(user) : '';
@@ -55,7 +57,7 @@ export default function HomeScreen() {
       color: c.inkSecondary,
       marginBottom: 20,
     },
-    heroRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+    heroRow: { flexDirection: 'row', gap: 12, marginBottom: 16, alignItems: 'stretch' },
     heroLeft: { flex: 1, justifyContent: 'center' },
     heroAmount: {
       fontSize: typography.display.fontSize,
@@ -72,8 +74,6 @@ export default function HomeScreen() {
       color: c.indigo,
       fontWeight: '500',
     },
-    scoreCard: { width: 132, alignItems: 'center', paddingVertical: 12 },
-    scoreTitle: { fontSize: typography.caption.fontSize, color: c.inkSecondary, marginBottom: 4 },
     attentionBanner: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -88,7 +88,7 @@ export default function HomeScreen() {
       color: c.inkNavy,
       fontWeight: '500',
     },
-    sectionHeader: { marginBottom: 12 },
+    cardSectionHeader: { marginBottom: 14 },
     sectionHeaderTop: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -103,29 +103,7 @@ export default function HomeScreen() {
       color: c.inkTertiary,
     },
     sectionTitle: { fontSize: typography.h2.fontSize, fontWeight: '600', color: c.inkNavy },
-    empty: { color: c.inkSecondary, marginBottom: 16 },
-    upcomingListCard: { paddingVertical: 4, paddingHorizontal: 8 },
-    upcomingRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 14,
-      paddingHorizontal: 4,
-      gap: 12,
-    },
-    upcomingRowDivider: {
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-    },
-    timeline: { width: 12, alignItems: 'center', alignSelf: 'stretch' },
-    timelineDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: c.lavender,
-      marginTop: 6,
-    },
-    timelineDotUrgent: { backgroundColor: c.warning },
-    timelineLine: { flex: 1, width: 2, backgroundColor: c.lavenderSoft, marginTop: 4 },
+    empty: { color: c.inkSecondary },
     upcomingBody: { flex: 1 },
     upcomingName: { fontSize: typography.body.fontSize, fontWeight: '600', color: c.inkNavy },
     upcomingMeta: { marginTop: 2, fontSize: typography.caption.fontSize, color: c.inkSecondary },
@@ -135,21 +113,21 @@ export default function HomeScreen() {
       color: c.inkNavy,
     },
     savingsSection: { marginTop: 20 },
-    chartSection: { marginTop: 24 },
+    chartSection: { marginTop: 20 },
   }));
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe} edges={['top']}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
+          contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
             <Text style={styles.wordmark}>{t.common.appName}</Text>
             <Pressable
               style={styles.bell}
-              onPress={() => router.push('/(tabs)/settings')}
+              onPress={() => router.push('/notifications')}
               accessibilityLabel={t.home.notifications}
             >
               <Ionicons name="notifications-outline" size={20} color={colors.indigo} />
@@ -183,12 +161,13 @@ export default function HomeScreen() {
                     </Text>
                   ) : null}
                 </View>
-                <Pressable onPress={() => router.push('/score')}>
-                  <GlassCard style={styles.scoreCard}>
-                    <Text style={styles.scoreTitle}>{t.home.scoreTitle}</Text>
-                    <CansyScoreRing score={dashboard.cansScore} band={dashboard.cansScoreBand} />
-                  </GlassCard>
-                </Pressable>
+                <HomeCansyScoreCard
+                  score={dashboard.cansScore}
+                  band={dashboard.cansScoreBand}
+                  title={t.home.scoreTitle}
+                  onPress={() => router.push('/score')}
+                  onInfoPress={() => router.push('/score')}
+                />
               </View>
 
               {dashboard.attentionCount > 0 ? (
@@ -202,72 +181,59 @@ export default function HomeScreen() {
                 </Pressable>
               ) : null}
 
-              <View style={styles.sectionHeader}>
-                <View style={styles.sectionHeaderTop}>
-                  <Text style={styles.sectionEyebrow}>{t.home.upcomingEyebrow}</Text>
-                  {dashboard.upcomingThisWeek.items.length > 0 ? (
-                    <Pressable onPress={() => router.push('/renewals')}>
-                      <Text style={styles.viewAll}>{t.home.viewAllRenewals}</Text>
-                    </Pressable>
-                  ) : null}
+              <GlassCard contentPadding={16}>
+                <View style={styles.cardSectionHeader}>
+                  <View style={styles.sectionHeaderTop}>
+                    <Text style={styles.sectionEyebrow}>{t.home.upcomingEyebrow}</Text>
+                    {dashboard.upcomingThisWeek.items.length > 0 ? (
+                      <Pressable onPress={() => router.push('/renewals')}>
+                        <Text style={styles.viewAll}>{t.home.viewAllRenewals}</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <Text style={styles.sectionTitle}>
+                    {t.home.upcomingSummary.replace(
+                      '{amount}',
+                      formatMoney(dashboard.upcomingThisWeek.total),
+                    )}
+                  </Text>
                 </View>
-                <Text style={styles.sectionTitle}>
-                  {t.home.upcomingSummary.replace(
-                    '{amount}',
-                    formatMoney(dashboard.upcomingThisWeek.total),
-                  )}
-                </Text>
-              </View>
 
-              {dashboard.upcomingThisWeek.items.length === 0 ? (
-                <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
-              ) : (
-                <GlassCard style={styles.upcomingListCard}>
-                  {dashboard.upcomingThisWeek.items.map((item, index) => {
+                {dashboard.upcomingThisWeek.items.length === 0 ? (
+                  <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
+                ) : (
+                  dashboard.upcomingThisWeek.items.map((item, index) => {
+                    const isFirst = index === 0;
                     const isLast = index === dashboard.upcomingThisWeek.items.length - 1;
                     return (
-                      <Pressable
+                      <RenewalTimelineRow
                         key={item.subscriptionId}
+                        isFirst={isFirst}
+                        isLast={isLast}
+                        urgent={item.daysUntilRenewal <= 3}
                         onPress={() => openSubscriptionDetail(item.subscriptionId, 'home')}
                       >
-                        <View
-                          style={[styles.upcomingRow, !isLast && styles.upcomingRowDivider]}
-                        >
-                          <View style={styles.timeline}>
-                            <View
-                              style={[
-                                styles.timelineDot,
-                                item.daysUntilRenewal <= 3 && styles.timelineDotUrgent,
-                              ]}
-                            />
-                            {!isLast ? <View style={styles.timelineLine} /> : null}
-                          </View>
-                          <ProviderLogo
-                            name={item.providerName}
-                            slug={item.providerSlug}
-                            logoUrl={item.providerLogoUrl}
-                            size={44}
-                          />
-                          <View style={styles.upcomingBody}>
-                            <Text style={styles.upcomingName}>{item.providerName}</Text>
-                            <Text style={styles.upcomingMeta}>
-                              {t.home.renewalIn.replace('{days}', String(item.daysUntilRenewal))}
-                            </Text>
-                          </View>
-                          <Text style={styles.upcomingAmount}>
-                            {formatMoney(item.amount, item.currency)}
+                        <ProviderLogo
+                          name={item.providerName}
+                          slug={item.providerSlug}
+                          logoUrl={item.providerLogoUrl}
+                          size={44}
+                        />
+                        <View style={styles.upcomingBody}>
+                          <Text style={styles.upcomingName}>{item.providerName}</Text>
+                          <Text style={styles.upcomingMeta}>
+                            {t.home.renewalIn.replace('{days}', String(item.daysUntilRenewal))}
                           </Text>
-                          <Ionicons
-                            name="chevron-forward"
-                            size={16}
-                            color={colors.inkTertiary}
-                          />
                         </View>
-                      </Pressable>
+                        <Text style={styles.upcomingAmount}>
+                          {formatMoney(item.amount, item.currency)}
+                        </Text>
+                        <Ionicons name="chevron-forward" size={16} color={colors.inkTertiary} />
+                      </RenewalTimelineRow>
                     );
-                  })}
-                </GlassCard>
-              )}
+                  })
+                )}
+              </GlassCard>
 
               <View style={styles.savingsSection}>
                 <SavingsSummaryCard

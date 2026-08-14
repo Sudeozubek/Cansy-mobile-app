@@ -1,7 +1,8 @@
 import { assessPasswordStrength, type PasswordStrengthLevel } from '@cansy/domain';
-import { StyleSheet, Text, View } from 'react-native';
-import { t } from '@/lib/i18n';
-import { colors, typography } from '@/lib/theme';
+import { Text, View } from 'react-native';
+import { getT } from '@/lib/i18n';
+import { typography } from '@/lib/theme';
+import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 interface PasswordStrengthMeterProps {
   password: string;
@@ -10,6 +11,7 @@ interface PasswordStrengthMeterProps {
 const SEGMENT_COUNT = 4;
 
 function levelLabel(level: PasswordStrengthLevel): string {
+  const t = getT();
   switch (level) {
     case 'empty':
       return t.auth.passwordStrength.empty;
@@ -24,28 +26,45 @@ function levelLabel(level: PasswordStrengthLevel): string {
   }
 }
 
-function levelColor(level: PasswordStrengthLevel): string {
-  switch (level) {
-    case 'empty':
-      return colors.light.inkTertiary;
-    case 'weak':
-      return colors.light.danger;
-    case 'fair':
-      return colors.light.warning;
-    case 'good':
-      return colors.light.indigo;
-    case 'strong':
-      return colors.light.success;
-  }
-}
-
 export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) {
+  const { colors } = useTheme();
   const result = assessPasswordStrength(password);
+  const styles = useThemedStyles((c) => ({
+    wrap: {
+      marginTop: -6,
+      marginBottom: 14,
+    },
+    barRow: {
+      flexDirection: 'row',
+      gap: 6,
+      marginBottom: 6,
+    },
+    segment: {
+      flex: 1,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: c.border,
+    },
+    label: {
+      fontSize: typography.caption.fontSize,
+      fontWeight: '500',
+    },
+  }));
+
   if (result.level === 'empty') {
     return null;
   }
 
-  const activeColor = levelColor(result.level);
+  const activeColor =
+    result.level === 'weak'
+      ? colors.danger
+      : result.level === 'fair'
+        ? colors.warning
+        : result.level === 'good'
+          ? colors.indigo
+          : result.level === 'strong'
+            ? colors.success
+            : colors.inkTertiary;
 
   return (
     <View style={styles.wrap}>
@@ -64,25 +83,3 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    marginTop: -6,
-    marginBottom: 14,
-  },
-  barRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 6,
-  },
-  segment: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.light.border,
-  },
-  label: {
-    fontSize: typography.caption.fontSize,
-    fontWeight: '500',
-  },
-});
