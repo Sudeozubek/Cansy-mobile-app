@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { filterRenewalsWithinDays, formatShortDate, sumAmounts } from './dates.js';
+import { filterRenewalsWithinDays, formatLongDate, formatShortDate, sumAmounts } from './dates.js';
 
 describe('formatShortDate', () => {
   it('formats ISO date as Turkish short label', () => {
     expect(formatShortDate('2026-08-14')).toBe('14 Ağu');
     expect(formatShortDate('2026-01-03T12:00:00.000Z')).toBe('3 Oca');
+  });
+
+  it('formats ISO date as Turkish long label', () => {
+    expect(formatLongDate('2026-05-23')).toBe('23 Mayıs 2026');
   });
 
   it('rejects invalid dates', () => {

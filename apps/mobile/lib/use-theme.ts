@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TAB_BAR_HEIGHT } from '@/lib/tab-bar';
 import { useTheme, type ThemeColors } from '@/lib/theme-context';
 import type { AppColorScheme } from '@/lib/use-app-color-scheme';
 
@@ -19,5 +20,5 @@ export function useThemedStyles<T extends NamedStyles<T>>(
 /** Space for floating tab bar + home indicator. */
 export function useBottomTabInset(): number {
   const insets = useSafeAreaInsets();
-  return 68 + Math.max(insets.bottom, 12) + 20;
+  return TAB_BAR_HEIGHT + Math.max(insets.bottom, 12) + 20;
 }

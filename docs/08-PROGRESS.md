@@ -7,14 +7,23 @@
 
 ## Genel durum
 
-**Faz:** Phase 2 polish tamamlandı → Phase 3 (push hatırlatmalar, iptal UX) sırada  
+**Faz:** Phase 3 devam — push hatırlatmalar (UI + testler) tamamlandı  
 **MVP hedefi:** [docs/01-PRODUCT.md](01-PRODUCT.md) · **Tasarım referansı:** `design/mockups/v4-*.png`
 
 ---
 
 ## Bu oturumda tamamlananlar
 
-### Phase 2 UI polish (v4-03 mockup yaklaşımı)
+### Phase 3 — Push hatırlatmalar
+- **Abonelik detayı:** `SubscriptionReminderCard` — toggle + gün seçici (1/3/7/14), açılınca push izni + token sync
+- **Paylaşılan bileşen:** `ReminderDayChips` — ayarlar + abonelik detayında ortak kullanım
+- **Hook:** `use-subscription-reminder.ts` — GET/PATCH `/subscriptions/:id/reminder`
+- **Testler:**
+  - `packages/validation/src/reminders.test.ts` (6 test)
+  - `apps/api/src/modules/reminders/reminder.service.test.ts` (4 test — schedule, push send)
+  - `apps/api/src/app.test.ts` — reminder route auth + validation (12 test toplam)
+
+### Phase 2 UI polish (önceki oturum)
 - **Abonelikler listesi:** L1 quiet satırlar (divider), urgency badge (≤7g amber / ≤3g danger), Cansy Score badge, aktif/iptal bölümleri, tek `GlassCard` konteyner
 - **Yenilemeler:** “Bu hafta özeti” kartı, timeline + tarih sütunu (`14 Ağu`), tek liste kartı
 - **Abonelik detay:** Hero logo (88px) + countdown badge + `CansyScoreRing` kartı + bilgi tablosu
@@ -77,7 +86,7 @@
 ## Sonraki oturum için önerilen işler
 
 ### Öncelik 1 — Phase 3 / MVP çekirdek
-- [ ] Push hatırlatmalar — mobil ayarlar UI + uçtan uca test (pg-boss job + expo-notifications altyapısı mevcut)
+- [x] Push hatırlatmalar — ayarlar UI (vardı) + abonelik detay toggle + API/service testleri
 - [ ] İptal router sonrası tasarruf onayı UX polish
 - [ ] Keşfet / profil sekmeleri (MVP kapsamına göre)
 
@@ -95,6 +104,10 @@
 
 | Alan | Dosya |
 |------|--------|
+| Abonelik hatırlatma kartı | `apps/mobile/components/SubscriptionReminderCard.tsx` |
+| Hatırlatma gün seçici | `apps/mobile/components/ReminderDayChips.tsx` |
+| Hatırlatma hook | `apps/mobile/lib/hooks/use-subscription-reminder.ts` |
+| Reminder service test | `apps/api/src/modules/reminders/reminder.service.test.ts` |
 | Countdown badge | `apps/mobile/components/RenewalCountdownBadge.tsx` |
 | Tarih / hafta hesabı | `packages/domain/src/dates.ts` |
 | Abonelik satırı | `apps/mobile/components/SubscriptionCard.tsx` |

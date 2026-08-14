@@ -15,6 +15,7 @@ import { useAppColorScheme } from '@/lib/use-app-color-scheme';
 import { ThemeProvider } from '@/lib/theme-context';
 import { bindAnalyticsAppState } from '@/lib/analytics';
 import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationListener';
+import { NativeAppearanceSync } from '@/components/NativeAppearanceSync';
 import { useAuthStore } from '@/store/auth-store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -72,6 +73,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
+            <NativeAppearanceSync />
             <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
             <AnalyticsNavigationListener />
             <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />

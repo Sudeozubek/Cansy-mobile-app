@@ -3,10 +3,10 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TAB_BAR_HEIGHT } from '@/lib/tab-bar';
 import { t } from '@/lib/i18n';
+import { createTabPopToRootListener } from '@/lib/navigation';
 import { useTheme } from '@/lib/use-theme';
-
-const TAB_BAR_HEIGHT = 68;
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
@@ -77,6 +77,7 @@ export default function TabsLayout() {
             <Ionicons name="grid-outline" size={size} color={color} />
           ),
         }}
+        listeners={createTabPopToRootListener('/(tabs)/subscriptions')}
       />
       <Tabs.Screen
         name="add"
@@ -97,6 +98,7 @@ export default function TabsLayout() {
             </View>
           ),
         }}
+        listeners={createTabPopToRootListener('/(tabs)/add')}
       />
       <Tabs.Screen
         name="savings"

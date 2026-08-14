@@ -13,20 +13,47 @@ const MONTH_LABELS_TR = [
   'Ara',
 ] as const;
 
-/** Format YYYY-MM-DD (or ISO datetime) as `14 Ağu` — deterministic, no locale. */
-export function formatShortDate(isoDate: string): string {
+const MONTH_LABELS_LONG_TR = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
+] as const;
+
+function parseIsoDateParts(isoDate: string): { year: number; month: number; day: number } {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
   if (!match) {
     throw new Error(`Invalid date: ${isoDate}`);
   }
 
-  const day = Number(match[3]);
+  const year = Number(match[1]);
   const month = Number(match[2]);
+  const day = Number(match[3]);
   if (month < 1 || month > 12 || day < 1 || day > 31) {
     throw new Error(`Invalid date: ${isoDate}`);
   }
 
+  return { year, month, day };
+}
+
+/** Format YYYY-MM-DD (or ISO datetime) as `14 Ağu` — deterministic, no locale. */
+export function formatShortDate(isoDate: string): string {
+  const { day, month } = parseIsoDateParts(isoDate);
   return `${day} ${MONTH_LABELS_TR[month - 1]}`;
+}
+
+/** Format YYYY-MM-DD (or ISO datetime) as `23 Mayıs 2025`. */
+export function formatLongDate(isoDate: string): string {
+  const { year, month, day } = parseIsoDateParts(isoDate);
+  return `${day} ${MONTH_LABELS_LONG_TR[month - 1]} ${year}`;
 }
 
 export function sumAmounts(items: { amount: number }[]): number {

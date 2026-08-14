@@ -1,3 +1,7 @@
+import type { BillingCycle } from '@cansy/shared-types';
+import { formatLongDate, formatShortDate } from '@cansy/domain';
+import { t } from '@/lib/i18n';
+
 export function formatMoney(amount: number, currency = 'TRY'): string {
   if (currency === 'TRY') {
     return `₺${amount.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`;
@@ -12,4 +16,23 @@ export function formatRenewalLabel(daysUntilRenewal: number): string {
   return `${daysUntilRenewal} gün sonra yenileniyor`;
 }
 
-export { formatShortDate } from '@cansy/domain';
+export { formatLongDate, formatShortDate };
+
+const CYCLE_SUFFIX: Record<BillingCycle, string> = {
+  weekly: 'hafta',
+  monthly: 'ay',
+  quarterly: 'çeyrek',
+  yearly: 'yıl',
+};
+
+export function formatBillingCycle(cycle: BillingCycle): string {
+  return t.add.cycles[cycle];
+}
+
+export function formatPriceWithCycle(
+  amount: number,
+  currency: string,
+  cycle: BillingCycle,
+): string {
+  return `${formatMoney(amount, currency)}/${CYCLE_SUFFIX[cycle]}`;
+}

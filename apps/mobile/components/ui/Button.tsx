@@ -7,7 +7,7 @@ import {
 import { radius, typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
-type ButtonVariant = 'primary' | 'danger' | 'ghost';
+type ButtonVariant = 'primary' | 'danger' | 'dangerOutline' | 'ghost' | 'secondary' | 'outline';
 
 interface ButtonProps extends PressableProps {
   label: string;
@@ -42,20 +42,54 @@ export function Button({
     },
     primary: { backgroundColor: c.indigo },
     danger: { backgroundColor: c.danger },
+    dangerOutline: {
+      backgroundColor: c.dangerSoft,
+      borderWidth: 1,
+      borderColor: c.danger,
+    },
     ghost: { backgroundColor: 'transparent' },
+    secondary: {
+      backgroundColor: c.surfaceSolid,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    outline: {
+      backgroundColor: c.surfaceSolid,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
     labelPrimary: { color: '#FFFFFF' },
     labelDanger: { color: '#FFFFFF' },
+    labelDangerOutline: { color: c.danger },
     labelGhost: { color: c.indigo },
+    labelSecondary: { color: c.inkSecondary },
+    labelOutline: { color: c.indigo },
   }));
 
   const variantStyle =
-    variant === 'primary' ? styles.primary : variant === 'danger' ? styles.danger : styles.ghost;
+    variant === 'primary'
+      ? styles.primary
+      : variant === 'danger'
+        ? styles.danger
+        : variant === 'dangerOutline'
+          ? styles.dangerOutline
+          : variant === 'secondary'
+            ? styles.secondary
+            : variant === 'outline'
+              ? styles.outline
+              : styles.ghost;
   const labelStyle =
     variant === 'primary'
       ? styles.labelPrimary
       : variant === 'danger'
         ? styles.labelDanger
-        : styles.labelGhost;
+        : variant === 'dangerOutline'
+          ? styles.labelDangerOutline
+          : variant === 'secondary'
+            ? styles.labelSecondary
+            : variant === 'outline'
+              ? styles.labelOutline
+              : styles.labelGhost;
 
   return (
     <Pressable
@@ -71,7 +105,15 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'ghost' ? colors.indigo : '#FFFFFF'} />
+        <ActivityIndicator
+          color={
+            variant === 'danger' || variant === 'primary'
+              ? '#FFFFFF'
+              : variant === 'dangerOutline'
+                ? colors.danger
+                : colors.indigo
+          }
+        />
       ) : (
         <Text style={[styles.label, labelStyle]}>{label}</Text>
       )}
@@ -87,6 +129,18 @@ export const DangerButton = (props: Omit<ButtonProps, 'variant'>) => (
   <Button {...props} variant="danger" />
 );
 
+export const DangerOutlineButton = (props: Omit<ButtonProps, 'variant'>) => (
+  <Button {...props} variant="dangerOutline" />
+);
+
+export const OutlineButton = (props: Omit<ButtonProps, 'variant'>) => (
+  <Button {...props} variant="outline" />
+);
+
 export const GhostButton = (props: Omit<ButtonProps, 'variant'>) => (
   <Button {...props} variant="ghost" />
+);
+
+export const SecondaryButton = (props: Omit<ButtonProps, 'variant'>) => (
+  <Button {...props} variant="secondary" />
 );

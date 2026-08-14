@@ -63,4 +63,50 @@ describe('API integration', () => {
     });
     expect(response.statusCode).toBe(401);
   });
+
+  it('GET /settings/reminders requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/settings/reminders' });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('PATCH /settings/reminders validates body when authenticated', async () => {
+    const token = app.jwt.sign({ sub: 'user-1', email: 'test@example.com' });
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/settings/reminders',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { defaultReminderDaysBefore: 5 },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('POST /notifications/push-token requires authentication', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/notifications/push-token',
+      payload: { expoPushToken: 'ExponentPushToken[abc]', platform: 'ios' },
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('GET /subscriptions/:id/reminder requires authentication', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/subscriptions/sub-1/reminder',
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('PATCH /subscriptions/:id/reminder validates body when authenticated', async () => {
+    const token = app.jwt.sign({ sub: 'user-1', email: 'test@example.com' });
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/subscriptions/sub-1/reminder',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { daysBefore: 2, enabled: true },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('VALIDATION_ERROR');
+  });
 });

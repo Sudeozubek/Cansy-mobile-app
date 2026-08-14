@@ -167,19 +167,6 @@ export default function SubscriptionsScreen() {
       <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
         <ScreenTitle>{t.tabs.subscriptions}</ScreenTitle>
 
-        <View style={styles.searchWrap}>
-          <Ionicons name="search" size={18} color={colors.inkTertiary} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t.subscriptions.searchPlaceholder}
-            placeholderTextColor={colors.inkTertiary}
-            style={styles.searchInput}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-
         <View style={styles.filterRow}>
           {FILTERS.map((item) => {
             const selected = filter === item;
@@ -195,6 +182,19 @@ export default function SubscriptionsScreen() {
               </Pressable>
             );
           })}
+        </View>
+
+        <View style={styles.searchWrap}>
+          <Ionicons name="search" size={18} color={colors.inkTertiary} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t.subscriptions.searchPlaceholder}
+            placeholderTextColor={colors.inkTertiary}
+            style={styles.searchInput}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
         </View>
 
         <QueryStateView

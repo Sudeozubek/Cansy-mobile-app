@@ -46,6 +46,7 @@ export {
 
 export {
   filterRenewalsWithinDays,
+  formatLongDate,
   formatShortDate,
   sumAmounts,
 } from './dates.js';

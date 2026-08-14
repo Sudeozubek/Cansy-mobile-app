@@ -1,22 +1,38 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
-import type { CancellationDestinationResponse } from '@cansy/shared-types';
-import { getCansyScoreBand } from '@cansy/domain';
+import type { BillingCycle, CancellationDestinationResponse } from '@cansy/shared-types';
+import { BILLING_CYCLES } from '@cansy/shared-types';
+import { getCansyScoreBand, getCansyScoreLabel } from '@cansy/domain';
+import { Ionicons } from '@expo/vector-icons';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
-import { CansyScoreRing } from '@/components/CansyScoreRing';
+import { CansyScoreArc } from '@/components/CansyScoreArc';
 import { ProviderLogo } from '@/components/ProviderLogo';
+import { SubscriptionReminderSection } from '@/components/SubscriptionReminderSection';
 import { RenewalCountdownBadge } from '@/components/RenewalCountdownBadge';
 import {
   CancellationSheet,
   type CancellationSheetStep,
 } from '@/components/CancellationSheet';
-import { DangerButton, GhostButton, PrimaryButton } from '@/components/ui/Button';
+import { ThemedActionSheet } from '@/components/ThemedActionSheet';
+import { DangerButton } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { TextField } from '@/components/ui/TextField';
-import { formatMoney, formatShortDate } from '@/lib/format';
+import {
+  formatBillingCycle,
+  formatLongDate,
+  formatMoney,
+  formatPriceWithCycle,
+} from '@/lib/format';
 import {
   clearPendingCancellationReturn,
   markAwaitingCancellationReturn,
@@ -38,6 +54,8 @@ import { t } from '@/lib/i18n';
 import { typography } from '@/lib/theme';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
+type EditField = 'amount' | 'renewal' | 'cycle';
+
 export default function SubscriptionDetailScreen() {
   const { id, origin } = useLocalSearchParams<{ id: string; origin?: string }>();
   const subscriptionId = id ?? '';
@@ -49,40 +67,120 @@ export default function SubscriptionDetailScreen() {
   const [sheetVisible, setSheetVisible] = useState(false);
   const [cancelStep, setCancelStep] = useState<CancellationSheetStep>('destination');
   const [cancelData, setCancelData] = useState<CancellationDestinationResponse | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [amountInput, setAmountInput] = useState('');
-  const [renewalInput, setRenewalInput] = useState('');
+  const [editField, setEditField] = useState<EditField | null>(null);
+  const [draftAmount, setDraftAmount] = useState('');
+  const [draftRenewal, setDraftRenewal] = useState('');
+  const [draftCycle, setDraftCycle] = useState<BillingCycle>('monthly');
   const [openingBrowser, setOpeningBrowser] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
+  const [suggestConfirmVisible, setSuggestConfirmVisible] = useState(false);
   const { colors } = useTheme();
   const bottomInset = useBottomTabInset();
   const styles = useThemedStyles((c) => ({
     root: { flex: 1 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    safe: { flex: 1, padding: 20 },
-    scroll: { paddingBottom: 24 },
-    hero: { alignItems: 'center', marginBottom: 20, gap: 12 },
+    safe: { flex: 1, paddingHorizontal: 20 },
+    body: { flex: 1 },
+    scroll: { flexGrow: 1, paddingBottom: 8 },
+    footer: { paddingTop: 10, marginTop: 'auto' },
+    hero: {
+      alignItems: 'center',
+      paddingBottom: 12,
+    },
+    heroGlow: {
+      position: 'absolute',
+      top: 0,
+      width: 160,
+      height: 80,
+      borderRadius: 80,
+      backgroundColor: c.atmosphereIndigo,
+    },
     heroName: {
+      marginTop: 8,
       fontSize: typography.h1.fontSize,
       fontWeight: '600',
       color: c.inkNavy,
       textAlign: 'center',
     },
-    heroMeta: { marginTop: 4 },
-    scoreCard: {
-      alignItems: 'center',
-      paddingVertical: 16,
-      paddingHorizontal: 24,
-      marginBottom: 16,
-      width: '100%',
-    },
-    scoreHint: {
-      marginTop: 8,
-      fontSize: typography.caption.fontSize,
+    heroSubtitle: {
+      marginTop: 4,
+      fontSize: typography.body.fontSize,
       color: c.inkSecondary,
       textAlign: 'center',
     },
-    infoCard: { marginBottom: 8 },
-    action: { marginTop: 16 },
+    heroMeta: { marginTop: 8 },
+    mainCard: {
+      paddingVertical: 14,
+      paddingHorizontal: 14,
+    },
+    scoreRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      paddingBottom: 12,
+      marginBottom: 2,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    scoreCopy: { flex: 1 },
+    scoreLabel: {
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+    },
+    scoreValue: {
+      marginTop: 2,
+      fontSize: 28,
+      fontWeight: '600',
+      color: c.inkNavy,
+      lineHeight: 32,
+    },
+    scoreBand: {
+      marginTop: 2,
+      fontSize: typography.caption.fontSize,
+      color: c.indigo,
+      fontWeight: '500',
+    },
+    cycleChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+    cycleChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surfaceSolid,
+    },
+    cycleChipActive: { backgroundColor: c.indigo, borderColor: c.indigo },
+    cycleChipText: { fontSize: typography.caption.fontSize, color: c.inkNavy },
+    cycleChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+    inlineInput: {
+      marginTop: 6,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      fontSize: typography.body.fontSize,
+      color: c.inkNavy,
+      backgroundColor: c.surfaceSolid,
+    },
+    inlineActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+    inlineActionBtn: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 10,
+      backgroundColor: c.indigo,
+    },
+    inlineActionGhost: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    inlineActionText: { color: '#FFFFFF', fontSize: typography.caption.fontSize, fontWeight: '600' },
+    inlineActionGhostText: { color: c.inkSecondary, fontSize: typography.caption.fontSize },
   }));
 
   const showConfirmAfterReturn = useCallback((result: CancellationDestinationResponse) => {
@@ -104,57 +202,94 @@ export default function SubscriptionDetailScreen() {
 
   const handleBack = () => leaveSubscriptionDetail(origin);
 
-  const handleSuggestCatalog = () => {
-    if (!data || data.providerId) return;
-
-    Alert.alert(
-      t.subscriptions.suggestCatalog,
-      t.subscriptions.suggestCatalogConfirm.replace('{name}', data.providerName),
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.subscriptions.suggestCatalog,
-          onPress: () => {
-            void suggestCatalog
-              .mutateAsync({
-                subscriptionId: data.id,
-                providerName: data.providerName,
-                planName: data.planName ?? undefined,
-                amount: data.amount,
-                currency: data.currency,
-                billingCycle: data.billingCycle,
-                notes: data.notes ?? undefined,
-              })
-              .then(() => {
-                Alert.alert('Cansy', t.subscriptions.suggestCatalogSuccess);
-                void refetch();
-              })
-              .catch((error) => {
-                const message =
-                  error instanceof ApiClientError
-                    ? error.message
-                    : 'Öneri gönderilemedi.';
-                Alert.alert('Cansy', message);
-              });
-          },
-        },
-      ],
-    );
+  const handleMenu = () => {
+    if (!data) return;
+    setMenuVisible(true);
   };
 
-  const handleDelete = () => {
-    Alert.alert('Cansy', t.subscriptions.deleteConfirm, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.subscriptions.delete,
-        style: 'destructive',
-        onPress: () => {
-          void deleteSubscription.mutateAsync(subscriptionId, {
-            onSuccess: () => leaveSubscriptionDetail('subscriptions'),
-          });
-        },
-      },
-    ]);
+  const confirmSuggestCatalog = () => {
+    if (!data || data.providerId) return;
+
+    void suggestCatalog
+      .mutateAsync({
+        subscriptionId: data.id,
+        providerName: data.providerName,
+        planName: data.planName ?? undefined,
+        amount: data.amount,
+        currency: data.currency,
+        billingCycle: data.billingCycle,
+        notes: data.notes ?? undefined,
+      })
+      .then(() => {
+        Alert.alert('Cansy', t.subscriptions.suggestCatalogSuccess);
+        void refetch();
+      })
+      .catch((error) => {
+        const message =
+          error instanceof ApiClientError ? error.message : 'Öneri gönderilemedi.';
+        Alert.alert('Cansy', message);
+      });
+  };
+
+  const confirmDelete = () => {
+    void deleteSubscription.mutateAsync(subscriptionId, {
+      onSuccess: () => leaveSubscriptionDetail('subscriptions'),
+    });
+  };
+
+  const startEdit = (field: EditField) => {
+    if (!data) return;
+    setEditField(field);
+    setDraftAmount(String(data.amount));
+    setDraftRenewal(data.nextRenewalDate.slice(0, 10));
+    setDraftCycle(data.billingCycle);
+  };
+
+  const cancelEdit = () => setEditField(null);
+
+  const saveField = (field: EditField) => {
+    if (!data) return;
+
+    if (field === 'amount') {
+      const amount = Number(draftAmount.replace(',', '.'));
+      if (!Number.isFinite(amount) || amount <= 0) {
+        Alert.alert('Cansy', 'Geçerli bir tutar gir.');
+        return;
+      }
+      void updateSubscription
+        .mutateAsync({ amount })
+        .then(() => {
+          setEditField(null);
+          void refetch();
+        })
+        .catch(showUpdateError);
+      return;
+    }
+
+    if (field === 'renewal') {
+      void updateSubscription
+        .mutateAsync({ nextRenewalDate: draftRenewal })
+        .then(() => {
+          setEditField(null);
+          void refetch();
+        })
+        .catch(showUpdateError);
+      return;
+    }
+
+    void updateSubscription
+      .mutateAsync({ billingCycle: draftCycle })
+      .then(() => {
+        setEditField(null);
+        void refetch();
+      })
+      .catch(showUpdateError);
+  };
+
+  const showUpdateError = (error: unknown) => {
+    const message =
+      error instanceof ApiClientError ? error.message : 'Güncelleme başarısız.';
+    Alert.alert('Cansy', message);
   };
 
   const handleCancelPress = async () => {
@@ -184,7 +319,6 @@ export default function SubscriptionDetailScreen() {
 
     try {
       await waitForUiSettle();
-
       const openResult = await openExternalUrl(url);
 
       if (openResult === 'in_app_browser') {
@@ -260,143 +394,175 @@ export default function SubscriptionDetailScreen() {
   }
 
   const isCancelled = data.status === 'cancelled';
-  const canSuggestCatalog = !data.providerId && !data.catalogSuggestionSent && !isCancelled;
+  const canSuggestCatalog =
+    !data.providerId && !data.catalogSuggestionSent && data.status !== 'cancelled';
   const scoreBand =
     data.cansScore != null ? getCansyScoreBand(data.cansScore) : null;
-
-  const startEditing = () => {
-    setAmountInput(String(data.amount));
-    setRenewalInput(data.nextRenewalDate.slice(0, 10));
-    setEditing(true);
-  };
-
-  const handleSave = () => {
-    const amount = Number(amountInput.replace(',', '.'));
-    if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert('Cansy', 'Geçerli bir tutar gir.');
-      return;
-    }
-
-    void updateSubscription
-      .mutateAsync({
-        amount,
-        nextRenewalDate: renewalInput,
-      })
-      .then(() => {
-        setEditing(false);
-        void refetch();
-      })
-      .catch((error) => {
-        const message =
-          error instanceof ApiClientError ? error.message : 'Güncelleme başarısız.';
-        Alert.alert('Cansy', message);
-      });
-  };
+  const heroSubtitle = data.planName
+    ? `${data.planName} · ${formatPriceWithCycle(data.amount, data.currency, data.billingCycle)}`
+    : formatPriceWithCycle(data.amount, data.currency, data.billingCycle);
 
   return (
     <View style={styles.root}>
       <AtmosphereBackground style={styles.root}>
         <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
-          <ScreenHeader onBack={handleBack} />
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-            <View style={styles.hero}>
-              <ProviderLogo
-                name={data.providerName}
-                slug={data.providerSlug}
-                logoUrl={data.providerLogoUrl}
-                size={88}
-                muted={isCancelled}
-              />
-              <Text style={styles.heroName}>
-                {isCancelled
-                  ? `${data.providerName} · ${t.subscriptions.cancelledBadge}`
-                  : data.providerName}
-              </Text>
-              {!isCancelled ? (
+          <ScreenHeader onBack={handleBack} onMenuPress={handleMenu} />
+
+          <View style={styles.body}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.scroll}
+            >
+              <View style={styles.hero}>
+                <View style={styles.heroGlow} />
+                <ProviderLogo
+                  name={data.providerName}
+                  slug={data.providerSlug}
+                  logoUrl={data.providerLogoUrl}
+                  size={64}
+                  muted={isCancelled}
+                />
+                <Text style={styles.heroName}>{data.providerName}</Text>
+                <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
                 <View style={styles.heroMeta}>
-                  <RenewalCountdownBadge daysUntilRenewal={data.daysUntilRenewal} />
+                  <RenewalCountdownBadge
+                    daysUntilRenewal={data.daysUntilRenewal}
+                    cancelled={isCancelled}
+                  />
                 </View>
-              ) : null}
-            </View>
+              </View>
 
-            {!isCancelled && data.cansScore != null && scoreBand ? (
-              <GlassCard style={styles.scoreCard}>
-                <CansyScoreRing score={data.cansScore} band={scoreBand} />
-                <Text style={styles.scoreHint}>{t.subscriptions.scoreDetailHint}</Text>
+              <GlassCard style={styles.mainCard}>
+                {!isCancelled && data.cansScore != null && scoreBand ? (
+                  <View style={styles.scoreRow}>
+                    <View style={styles.scoreCopy}>
+                      <Text style={styles.scoreLabel}>Cansy Score</Text>
+                      <Text style={styles.scoreValue}>{data.cansScore}</Text>
+                      <Text style={styles.scoreBand}>{getCansyScoreLabel(scoreBand)}</Text>
+                    </View>
+                    <CansyScoreArc score={data.cansScore} />
+                  </View>
+                ) : null}
+
+                <DetailRow
+                  icon="albums-outline"
+                  label={t.subscriptions.detailPlan}
+                  value={data.planName ?? '—'}
+                />
+
+                <DetailRow
+                  icon="calendar-outline"
+                  label={t.subscriptions.detailRenewal}
+                  value={formatLongDate(data.nextRenewalDate)}
+                  editable={!isCancelled}
+                  isEditing={editField === 'renewal'}
+                  onEdit={() => startEdit('renewal')}
+                  editContent={
+                    <>
+                      <TextInput
+                        value={draftRenewal}
+                        onChangeText={setDraftRenewal}
+                        placeholder="YYYY-AA-GG"
+                        autoCapitalize="none"
+                        style={styles.inlineInput}
+                        placeholderTextColor={colors.inkTertiary}
+                      />
+                      <InlineEditActions
+                        onSave={() => saveField('renewal')}
+                        onCancel={cancelEdit}
+                        loading={updateSubscription.isPending}
+                      />
+                    </>
+                  }
+                />
+
+                <DetailRow
+                  icon="repeat-outline"
+                  label={t.subscriptions.detailCycle}
+                  value={formatBillingCycle(data.billingCycle)}
+                  editable={!isCancelled}
+                  isEditing={editField === 'cycle'}
+                  onEdit={() => startEdit('cycle')}
+                  editContent={
+                    <>
+                      <View style={styles.cycleChipRow}>
+                        {BILLING_CYCLES.map((cycle) => {
+                          const active = draftCycle === cycle;
+                          return (
+                            <Pressable
+                              key={cycle}
+                              style={[styles.cycleChip, active && styles.cycleChipActive]}
+                              onPress={() => setDraftCycle(cycle)}
+                            >
+                              <Text
+                                style={[
+                                  styles.cycleChipText,
+                                  active && styles.cycleChipTextActive,
+                                ]}
+                              >
+                                {formatBillingCycle(cycle)}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      <InlineEditActions
+                        onSave={() => saveField('cycle')}
+                        onCancel={cancelEdit}
+                        loading={updateSubscription.isPending}
+                      />
+                    </>
+                  }
+                />
+
+                <DetailRow
+                  icon="cash-outline"
+                  label={t.subscriptions.detailAmount}
+                  value={formatMoney(data.amount, data.currency)}
+                  editable={!isCancelled}
+                  isEditing={editField === 'amount'}
+                  onEdit={() => startEdit('amount')}
+                  editContent={
+                    <>
+                      <TextInput
+                        value={draftAmount}
+                        onChangeText={setDraftAmount}
+                        keyboardType="decimal-pad"
+                        style={styles.inlineInput}
+                        placeholderTextColor={colors.inkTertiary}
+                      />
+                      <InlineEditActions
+                        onSave={() => saveField('amount')}
+                        onCancel={cancelEdit}
+                        loading={updateSubscription.isPending}
+                      />
+                    </>
+                  }
+                />
+
+                <DetailRow
+                  icon="time-outline"
+                  label={t.subscriptions.detailStart}
+                  value={formatLongDate(data.startDate)}
+                  isLast={isCancelled}
+                />
+
+                {!isCancelled ? (
+                  <SubscriptionReminderSection subscriptionId={data.id} />
+                ) : null}
               </GlassCard>
+            </ScrollView>
+
+            {!isCancelled ? (
+              <View style={styles.footer}>
+                <DangerButton
+                  label={t.subscriptions.cancel}
+                  onPress={() => void handleCancelPress()}
+                  loading={open.isPending}
+                />
+              </View>
             ) : null}
-
-            <GlassCard style={styles.infoCard}>
-              <DetailRow label="Plan" value={data.planName ?? '—'} />
-              {editing ? (
-                <>
-                  <TextField
-                    label={t.subscriptions.amountLabel}
-                    value={amountInput}
-                    onChangeText={setAmountInput}
-                    keyboardType="decimal-pad"
-                  />
-                  <TextField
-                    label={t.subscriptions.renewalLabel}
-                    value={renewalInput}
-                    onChangeText={setRenewalInput}
-                    autoCapitalize="none"
-                  />
-                </>
-              ) : (
-                <>
-                  <DetailRow label="Tutar" value={formatMoney(data.amount, data.currency)} />
-                  <DetailRow label="Döngü" value={data.billingCycle} />
-                  <DetailRow
-                    label="Yenileme"
-                    value={formatShortDate(data.nextRenewalDate)}
-                  />
-                </>
-              )}
-            </GlassCard>
-
-            {!isCancelled && !editing ? (
-              <GhostButton
-                label={t.subscriptions.edit}
-                onPress={startEditing}
-                style={styles.action}
-              />
-            ) : null}
-
-            {canSuggestCatalog ? (
-              <GhostButton
-                label={t.subscriptions.suggestCatalog}
-                onPress={handleSuggestCatalog}
-                loading={suggestCatalog.isPending}
-                style={styles.action}
-              />
-            ) : null}
-
-            {!isCancelled && editing ? (
-              <PrimaryButton
-                label={t.subscriptions.saveChanges}
-                onPress={handleSave}
-                loading={updateSubscription.isPending}
-                style={styles.action}
-              />
-            ) : null}
-
-            {!isCancelled && !editing ? (
-              <DangerButton
-                label={t.subscriptions.cancel}
-                onPress={() => void handleCancelPress()}
-                loading={open.isPending}
-                style={styles.action}
-              />
-            ) : null}
-
-            <GhostButton
-              label={t.subscriptions.delete}
-              onPress={handleDelete}
-              loading={deleteSubscription.isPending}
-              style={styles.action}
-            />
-          </ScrollView>
+          </View>
         </SafeAreaView>
       </AtmosphereBackground>
 
@@ -412,39 +578,153 @@ export default function SubscriptionDetailScreen() {
         onWaitingDone={handleWaitingDone}
         onConfirm={(result) => void handleConfirm(result)}
       />
+
+      <ThemedActionSheet
+        visible={menuVisible}
+        title={t.subscriptions.moreActions}
+        options={[
+          ...(canSuggestCatalog
+            ? [
+                {
+                  label: t.subscriptions.suggestCatalog,
+                  onPress: () => setSuggestConfirmVisible(true),
+                },
+              ]
+            : []),
+          {
+            label: t.subscriptions.delete,
+            onPress: () => setDeleteConfirmVisible(true),
+            destructive: true,
+          },
+        ]}
+        cancelLabel={t.common.cancel}
+        onClose={() => setMenuVisible(false)}
+      />
+
+      <ThemedActionSheet
+        visible={suggestConfirmVisible}
+        title={t.subscriptions.suggestCatalog}
+        message={t.subscriptions.suggestCatalogConfirm.replace('{name}', data.providerName)}
+        options={[{ label: t.subscriptions.suggestCatalog, onPress: confirmSuggestCatalog }]}
+        cancelLabel={t.common.cancel}
+        onClose={() => setSuggestConfirmVisible(false)}
+      />
+
+      <ThemedActionSheet
+        visible={deleteConfirmVisible}
+        title="Cansy"
+        message={t.subscriptions.deleteConfirm}
+        options={[{ label: t.subscriptions.delete, onPress: confirmDelete, destructive: true }]}
+        cancelLabel={t.common.cancel}
+        onClose={() => setDeleteConfirmVisible(false)}
+      />
     </View>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function InlineEditActions({
+  onSave,
+  onCancel,
+  loading,
+}: {
+  onSave: () => void;
+  onCancel: () => void;
+  loading: boolean;
+}) {
   const styles = useThemedStyles((c) => ({
-    row: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
-      gap: 16,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
+    row: { flexDirection: 'row', gap: 8, marginTop: 8 },
+    save: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 10,
+      backgroundColor: c.indigo,
+      opacity: loading ? 0.6 : 1,
     },
-    label: {
-      color: c.inkSecondary,
-      fontSize: typography.caption.fontSize,
-      flex: 1,
+    cancel: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.border,
     },
-    value: {
-      color: c.ink,
-      fontSize: typography.body.fontSize,
-      fontWeight: '600',
-      flex: 1,
-      textAlign: 'right',
-    },
+    saveText: { color: '#FFFFFF', fontSize: typography.caption.fontSize, fontWeight: '600' },
+    cancelText: { color: c.inkSecondary, fontSize: typography.caption.fontSize },
   }));
 
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <Pressable style={styles.save} onPress={onSave} disabled={loading}>
+        <Text style={styles.saveText}>{t.subscriptions.saveChanges}</Text>
+      </Pressable>
+      <Pressable style={styles.cancel} onPress={onCancel} disabled={loading}>
+        <Text style={styles.cancelText}>{t.common.cancel}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function DetailRow({
+  icon,
+  label,
+  value,
+  editable = false,
+  isEditing = false,
+  onEdit,
+  editContent,
+  isLast = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  editable?: boolean;
+  isEditing?: boolean;
+  onEdit?: () => void;
+  editContent?: ReactNode;
+  isLast?: boolean;
+}) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles((c) => ({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+      paddingVertical: 9,
+      borderBottomWidth: isLast ? 0 : 1,
+      borderBottomColor: c.border,
+    },
+    iconWrap: { width: 28, alignItems: 'center', paddingTop: 2 },
+    copy: { flex: 1 },
+    label: {
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+    },
+    value: {
+      marginTop: 2,
+      fontSize: typography.body.fontSize,
+      fontWeight: '600',
+      color: c.inkNavy,
+    },
+    editBtn: { padding: 4, marginTop: 2 },
+  }));
+
+  return (
+    <View style={styles.row}>
+      <View style={styles.iconWrap}>
+        <Ionicons name={icon} size={18} color={colors.inkTertiary} />
+      </View>
+      <View style={styles.copy}>
+        <Text style={styles.label}>{label}</Text>
+        {isEditing ? (
+          editContent
+        ) : (
+          <Text style={styles.value}>{value}</Text>
+        )}
+      </View>
+      {editable && !isEditing ? (
+        <Pressable onPress={onEdit} style={styles.editBtn} hitSlop={8}>
+          <Ionicons name="pencil" size={16} color={colors.indigo} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

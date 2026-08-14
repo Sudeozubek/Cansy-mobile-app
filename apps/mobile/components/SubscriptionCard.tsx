@@ -1,11 +1,12 @@
 import { Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { SubscriptionPublic } from '@cansy/shared-types';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { RenewalCountdownBadge } from '@/components/RenewalCountdownBadge';
 import { formatMoney } from '@/lib/format';
 import { typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
-import { useThemedStyles } from '@/lib/use-theme';
+import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 interface SubscriptionCardProps {
   subscription: SubscriptionPublic;
@@ -23,7 +24,7 @@ export function SubscriptionCard({
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingVertical: 14,
+      paddingVertical: 12,
       borderBottomWidth: showDivider ? 1 : 0,
       borderBottomColor: c.border,
     },
@@ -60,6 +61,10 @@ export function SubscriptionCard({
       color: c.indigo,
       letterSpacing: 0.3,
     },
+    amountCol: {
+      alignItems: 'flex-end',
+      gap: 2,
+    },
     amount: {
       fontSize: typography.body.fontSize,
       fontWeight: '600',
@@ -76,6 +81,7 @@ export function SubscriptionCard({
   }));
 
   const isCancelled = subscription.status === 'cancelled';
+  const { colors } = useTheme();
 
   return (
     <Pressable onPress={onPress} disabled={!onPress}>
@@ -113,9 +119,12 @@ export function SubscriptionCard({
             ) : null}
           </View>
         </View>
-        <Text style={[styles.amount, isCancelled && styles.textMuted]}>
-          {formatMoney(subscription.amount, subscription.currency)}
-        </Text>
+        <View style={styles.amountCol}>
+          <Text style={[styles.amount, isCancelled && styles.textMuted]}>
+            {formatMoney(subscription.amount, subscription.currency)}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.inkTertiary} />
+        </View>
       </View>
     </Pressable>
   );

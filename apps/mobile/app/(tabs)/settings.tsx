@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { ReminderDayChips } from '@/components/ReminderDayChips';
 import { QueryStateView } from '@/components/QueryStateView';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { Button, GhostButton } from '@/components/ui/Button';
@@ -180,23 +181,12 @@ export default function SettingsScreen() {
             onRetry={() => void refetchReminders()}
           >
             {(settings) => (
-              <View style={styles.optionRow}>
-                {settings.options.map((days: number) => {
-                  const selected = settings.defaultReminderDaysBefore === days;
-                  return (
-                    <Pressable
-                      key={days}
-                      style={[styles.optionChip, selected && styles.optionChipSelected]}
-                      onPress={() => updateReminders.mutate(days)}
-                      disabled={updateReminders.isPending}
-                    >
-                      <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                        {t.settings.daysBefore.replace('{days}', String(days))}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <ReminderDayChips
+                options={settings.options}
+                selected={settings.defaultReminderDaysBefore}
+                onSelect={(days) => updateReminders.mutate(days)}
+                disabled={updateReminders.isPending}
+              />
             )}
           </QueryStateView>
         </GlassCard>

@@ -39,6 +39,7 @@ export const colors = {
     atmosphereIndigo: 'rgba(79,70,229,0.04)',
     atmosphereLavender: 'rgba(165,180,252,0.03)',
     atmosphereCyan: 'rgba(103,232,249,0.02)',
+    overlayScrim: 'rgba(15,23,42,0.45)',
   },
   dark: {
     indigo: '#818CF8',
@@ -69,6 +70,7 @@ export const colors = {
     atmosphereIndigo: 'rgba(129,140,248,0.08)',
     atmosphereLavender: 'rgba(165,180,252,0.06)',
     atmosphereCyan: 'rgba(103,232,249,0.04)',
+    overlayScrim: 'rgba(0,0,0,0.72)',
   },
 } as const;
 

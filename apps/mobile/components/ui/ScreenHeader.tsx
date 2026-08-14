@@ -7,16 +7,17 @@ import { useTheme, useThemedStyles } from '@/lib/use-theme';
 interface ScreenHeaderProps {
   title?: string;
   onBack?: () => void;
+  onMenuPress?: () => void;
 }
 
-export function ScreenHeader({ title, onBack }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, onMenuPress }: ScreenHeaderProps) {
   const handleBack = onBack ?? (() => router.back());
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: 16,
+      marginBottom: 12,
       minHeight: 36,
     },
     backButton: {
@@ -36,6 +37,13 @@ export function ScreenHeader({ title, onBack }: ScreenHeaderProps) {
       color: c.inkNavy,
       flex: 1,
     },
+    menuButton: {
+      width: 36,
+      height: 36,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 'auto',
+    },
   }));
 
   return (
@@ -44,7 +52,12 @@ export function ScreenHeader({ title, onBack }: ScreenHeaderProps) {
         <Ionicons name="chevron-back" size={22} color={colors.indigo} />
         <Text style={styles.backLabel}>Geri</Text>
       </Pressable>
-      {title ? <Text style={styles.title}>{title}</Text> : null}
+      {title ? <Text style={styles.title}>{title}</Text> : <View style={{ flex: 1 }} />}
+      {onMenuPress ? (
+        <Pressable onPress={onMenuPress} style={styles.menuButton} hitSlop={8}>
+          <Ionicons name="ellipsis-horizontal" size={22} color={colors.inkNavy} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
