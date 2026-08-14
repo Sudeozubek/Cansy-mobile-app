@@ -1,10 +1,13 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import type { CancellationDestinationResponse } from '@cansy/shared-types';
+import { getCansyScoreBand } from '@cansy/domain';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
+import { CansyScoreRing } from '@/components/CansyScoreRing';
 import { ProviderLogo } from '@/components/ProviderLogo';
+import { RenewalCountdownBadge } from '@/components/RenewalCountdownBadge';
 import {
   CancellationSheet,
   type CancellationSheetStep,
@@ -13,8 +16,7 @@ import { DangerButton, GhostButton, PrimaryButton } from '@/components/ui/Button
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
-import { ScreenTitle } from '@/components/ui/Typography';
-import { formatMoney, formatRenewalLabel } from '@/lib/format';
+import { formatMoney, formatShortDate } from '@/lib/format';
 import {
   clearPendingCancellationReturn,
   markAwaitingCancellationReturn,
@@ -57,7 +59,29 @@ export default function SubscriptionDetailScreen() {
     root: { flex: 1 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     safe: { flex: 1, padding: 20 },
-    hero: { alignItems: 'center', marginBottom: 16 },
+    scroll: { paddingBottom: 24 },
+    hero: { alignItems: 'center', marginBottom: 20, gap: 12 },
+    heroName: {
+      fontSize: typography.h1.fontSize,
+      fontWeight: '600',
+      color: c.inkNavy,
+      textAlign: 'center',
+    },
+    heroMeta: { marginTop: 4 },
+    scoreCard: {
+      alignItems: 'center',
+      paddingVertical: 16,
+      paddingHorizontal: 24,
+      marginBottom: 16,
+      width: '100%',
+    },
+    scoreHint: {
+      marginTop: 8,
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+      textAlign: 'center',
+    },
+    infoCard: { marginBottom: 8 },
     action: { marginTop: 16 },
   }));
 
@@ -237,6 +261,8 @@ export default function SubscriptionDetailScreen() {
 
   const isCancelled = data.status === 'cancelled';
   const canSuggestCatalog = !data.providerId && !data.catalogSuggestionSent && !isCancelled;
+  const scoreBand =
+    data.cansScore != null ? getCansyScoreBand(data.cansScore) : null;
 
   const startEditing = () => {
     setAmountInput(String(data.amount));
@@ -272,91 +298,105 @@ export default function SubscriptionDetailScreen() {
       <AtmosphereBackground style={styles.root}>
         <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
           <ScreenHeader onBack={handleBack} />
-          <View style={styles.hero}>
-            <ProviderLogo
-              name={data.providerName}
-              slug={data.providerSlug}
-              logoUrl={data.providerLogoUrl}
-              size={72}
-              muted={isCancelled}
-            />
-          </View>
-          <ScreenTitle>
-            {isCancelled
-              ? `${data.providerName} · ${t.subscriptions.cancelledBadge}`
-              : data.providerName}
-          </ScreenTitle>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+            <View style={styles.hero}>
+              <ProviderLogo
+                name={data.providerName}
+                slug={data.providerSlug}
+                logoUrl={data.providerLogoUrl}
+                size={88}
+                muted={isCancelled}
+              />
+              <Text style={styles.heroName}>
+                {isCancelled
+                  ? `${data.providerName} · ${t.subscriptions.cancelledBadge}`
+                  : data.providerName}
+              </Text>
+              {!isCancelled ? (
+                <View style={styles.heroMeta}>
+                  <RenewalCountdownBadge daysUntilRenewal={data.daysUntilRenewal} />
+                </View>
+              ) : null}
+            </View>
 
-          <GlassCard>
-            <DetailRow label="Plan" value={data.planName ?? '—'} />
-            {editing ? (
-              <>
-                <TextField
-                  label={t.subscriptions.amountLabel}
-                  value={amountInput}
-                  onChangeText={setAmountInput}
-                  keyboardType="decimal-pad"
-                />
-                <TextField
-                  label={t.subscriptions.renewalLabel}
-                  value={renewalInput}
-                  onChangeText={setRenewalInput}
-                  autoCapitalize="none"
-                />
-              </>
-            ) : (
-              <>
-                <DetailRow label="Tutar" value={formatMoney(data.amount, data.currency)} />
-                <DetailRow label="Döngü" value={data.billingCycle} />
-                <DetailRow label="Yenileme" value={formatRenewalLabel(data.daysUntilRenewal)} />
-              </>
-            )}
-            {data.cansScore !== null ? (
-              <DetailRow label="Cansy Score" value={String(data.cansScore)} />
+            {!isCancelled && data.cansScore != null && scoreBand ? (
+              <GlassCard style={styles.scoreCard}>
+                <CansyScoreRing score={data.cansScore} band={scoreBand} />
+                <Text style={styles.scoreHint}>{t.subscriptions.scoreDetailHint}</Text>
+              </GlassCard>
             ) : null}
-          </GlassCard>
 
-          {!isCancelled && !editing ? (
+            <GlassCard style={styles.infoCard}>
+              <DetailRow label="Plan" value={data.planName ?? '—'} />
+              {editing ? (
+                <>
+                  <TextField
+                    label={t.subscriptions.amountLabel}
+                    value={amountInput}
+                    onChangeText={setAmountInput}
+                    keyboardType="decimal-pad"
+                  />
+                  <TextField
+                    label={t.subscriptions.renewalLabel}
+                    value={renewalInput}
+                    onChangeText={setRenewalInput}
+                    autoCapitalize="none"
+                  />
+                </>
+              ) : (
+                <>
+                  <DetailRow label="Tutar" value={formatMoney(data.amount, data.currency)} />
+                  <DetailRow label="Döngü" value={data.billingCycle} />
+                  <DetailRow
+                    label="Yenileme"
+                    value={formatShortDate(data.nextRenewalDate)}
+                  />
+                </>
+              )}
+            </GlassCard>
+
+            {!isCancelled && !editing ? (
+              <GhostButton
+                label={t.subscriptions.edit}
+                onPress={startEditing}
+                style={styles.action}
+              />
+            ) : null}
+
+            {canSuggestCatalog ? (
+              <GhostButton
+                label={t.subscriptions.suggestCatalog}
+                onPress={handleSuggestCatalog}
+                loading={suggestCatalog.isPending}
+                style={styles.action}
+              />
+            ) : null}
+
+            {!isCancelled && editing ? (
+              <PrimaryButton
+                label={t.subscriptions.saveChanges}
+                onPress={handleSave}
+                loading={updateSubscription.isPending}
+                style={styles.action}
+              />
+            ) : null}
+
+            {!isCancelled && !editing ? (
+              <DangerButton
+                label={t.subscriptions.cancel}
+                onPress={() => void handleCancelPress()}
+                loading={open.isPending}
+                style={styles.action}
+              />
+            ) : null}
+
             <GhostButton
-              label={t.subscriptions.edit}
-              onPress={startEditing}
+              label={t.subscriptions.delete}
+              onPress={handleDelete}
+              loading={deleteSubscription.isPending}
               style={styles.action}
             />
-          ) : null}
-
-          {canSuggestCatalog ? (
-            <GhostButton
-              label={t.subscriptions.suggestCatalog}
-              onPress={handleSuggestCatalog}
-              loading={suggestCatalog.isPending}
-              style={styles.action}
-            />
-          ) : null}
-
-          {!isCancelled && editing ? (
-            <PrimaryButton
-              label={t.subscriptions.saveChanges}
-              onPress={handleSave}
-              loading={updateSubscription.isPending}
-              style={styles.action}
-            />
-          ) : null}
-
-          {!isCancelled && !editing ? (
-            <DangerButton
-              label={t.subscriptions.cancel}
-              onPress={() => void handleCancelPress()}
-              loading={open.isPending}
-              style={styles.action}
-            />
-          ) : null}
-
-          <GhostButton
-            label={t.subscriptions.delete}
-            onPress={handleDelete}
-            loading={deleteSubscription.isPending}
-            style={styles.action}
-          />
+          </ScrollView>
         </SafeAreaView>
       </AtmosphereBackground>
 

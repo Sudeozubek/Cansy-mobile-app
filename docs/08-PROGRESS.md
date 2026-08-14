@@ -1,18 +1,27 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 13 Ağustos 2026
+> **Son güncelleme:** 14 Ağustos 2026
 
 ---
 
 ## Genel durum
 
-**Faz:** Phase 2–3 arası (katalog, liste, iptal, tasarruf, dashboard polish)  
+**Faz:** Phase 2 polish tamamlandı → Phase 3 (push hatırlatmalar, iptal UX) sırada  
 **MVP hedefi:** [docs/01-PRODUCT.md](01-PRODUCT.md) · **Tasarım referansı:** `design/mockups/v4-*.png`
 
 ---
 
 ## Bu oturumda tamamlananlar
+
+### Phase 2 UI polish (v4-03 mockup yaklaşımı)
+- **Abonelikler listesi:** L1 quiet satırlar (divider), urgency badge (≤7g amber / ≤3g danger), Cansy Score badge, aktif/iptal bölümleri, tek `GlassCard` konteyner
+- **Yenilemeler:** “Bu hafta özeti” kartı, timeline + tarih sütunu (`14 Ağu`), tek liste kartı
+- **Abonelik detay:** Hero logo (88px) + countdown badge + `CansyScoreRing` kartı + bilgi tablosu
+- **Domain:** `formatShortDate`, `filterRenewalsWithinDays`, `sumAmounts` + testler
+- **Bileşen:** `RenewalCountdownBadge` — tüm ekranlarda tutarlı countdown gösterimi
+
+### Önceki oturum (13 Ağustos)
 
 ### İptal akışı
 - `CancellationSheet` → `Modal` yerine absolute overlay (Safari çakışması / donma)
@@ -55,34 +64,25 @@
 
 ## Kısmen tamam / doğrulama gereken
 
-- **Logo görünümü:** Son faviconV2 + `fill` düzeltmesi yapıldı; simülatörde tüm markalar tekrar kontrol edilmeli
-- **DB:** Yeni migration'lar deploy edildiyse doğrula; değilse:
+- **Logo görünümü:** Simülatörde tüm katalog markalarında görsel QA
+- **DB:** Migration deploy + seed doğrulama (gerekirse):
   ```bash
   npm run db:migrate:deploy -w @cansy/api
   npm run db:seed
   ```
-- **Yenilemeler ekranı** (`app/renewals.tsx`): logo eklendi ama mockup v4-03 timeline + tarih sütunu yok
-- **Abonelik detay** (`subscriptions/[id].tsx`): hero logo eklendi; mockup’taki büyük hero + skor kartı layout’u eksik
-- **Abonelikler listesi:** mockup’taki filtre pill’leri, “3 gün sonra yenileniyor” badge, Cansy Score badge henüz tam değil
 - **Katalog önerileri:** API `pending` kaydediyor; admin onayı Phase 6
 
 ---
 
 ## Sonraki oturum için önerilen işler
 
-### Öncelik 1 — UI mockup’a yaklaştırma (Phase 2 polish)
-- [ ] Abonelikler listesi → `v4-03-subscriptions.png` (filtreler, badge’ler, satır düzeni)
-- [ ] Yenilemeler ekranı → timeline + tarih + özet kartı (“Bu hafta özeti”)
-- [ ] Abonelik detay → hero logo + skor + bilgi tablosu mockup’a yakın
-- [ ] Logo QA: tüm katalog markalarında görsel kontrol
-
-### Öncelik 2 — Phase 3 / MVP çekirdek
-- [ ] Push hatırlatmalar (pg-boss job + expo-notifications)
+### Öncelik 1 — Phase 3 / MVP çekirdek
+- [ ] Push hatırlatmalar — mobil ayarlar UI + uçtan uca test (pg-boss job + expo-notifications altyapısı mevcut)
 - [ ] İptal router sonrası tasarruf onayı UX polish
 - [ ] Keşfet / profil sekmeleri (MVP kapsamına göre)
 
-### Öncelik 3 — Phase 4
-- [ ] PDF/görsel import → AI extract → **kullanıcı onay** → kayıt akışı
+### Öncelik 2 — Phase 4
+- [ ] PDF/görsel import → AI extract → **kullanıcı onay** → kayıt akışı polish
 - [ ] Import review ekranı
 
 ### Bilinçli olarak ertelenen
@@ -95,6 +95,12 @@
 
 | Alan | Dosya |
 |------|--------|
+| Countdown badge | `apps/mobile/components/RenewalCountdownBadge.tsx` |
+| Tarih / hafta hesabı | `packages/domain/src/dates.ts` |
+| Abonelik satırı | `apps/mobile/components/SubscriptionCard.tsx` |
+| Abonelikler listesi | `apps/mobile/app/(tabs)/subscriptions/index.tsx` |
+| Yenilemeler | `apps/mobile/app/renewals.tsx` |
+| Abonelik detay | `apps/mobile/app/(tabs)/subscriptions/[id].tsx` |
 | Marka logoları (tek kaynak) | `packages/config/src/provider-brands.ts` |
 | Logo bileşeni | `apps/mobile/components/ProviderLogo.tsx` |
 | Anasayfa | `apps/mobile/app/(tabs)/home.tsx` |
@@ -120,6 +126,5 @@ npm run dev:mobile:clear                   # localhost + cache temiz
 
 ## Notlar
 
-- Git commit bu oturumda **istenmedi**; değişiklikler working tree’de.
-- Tasarım: v4 indigo soft-glass — `design/theme.ts` token’ları, renk hardcode etme.
+- Tasarım: v4 indigo soft-glass — `design/theme.ts` token'ları, renk hardcode etme.
 - Grafik ve tasarruf rakamları **deterministik kod**; AI sadece extract için (Phase 4).

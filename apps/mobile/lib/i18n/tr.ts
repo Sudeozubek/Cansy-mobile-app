@@ -68,6 +68,8 @@ export const tr = {
   renewals: {
     title: 'Yenilemeler',
     subtitle: 'Aktif aboneliklerinin yenileme takvimi',
+    weekSummaryEyebrow: 'Bu hafta özeti',
+    weekSummaryHint: '{count} yenileme · 7 gün içinde',
     summary: 'Yaklaşan toplam ödeme: {amount}',
     empty: 'Yaklaşan yenileme yok.',
   },
@@ -88,7 +90,9 @@ export const tr = {
     filterUpcoming: 'Yakında',
     filterCancelled: 'İptal Edilen',
     sectionActive: 'Açık abonelikler',
+    sectionCancelled: 'İptal edilenler',
     scoreBadge: 'Cansy Score {score}',
+    scoreDetailHint: 'Harcama payı ve yenileme yakınlığına göre hesaplanır.',
     detailTitle: 'Abonelik detayı',
     delete: 'Aboneliği sil',
     deleteConfirm: 'Bu aboneliği silmek istediğine emin misin?',

@@ -43,3 +43,9 @@ export {
   type MonthlySpendPoint,
   type SubscriptionSpendSnapshot,
 } from './spending-history.js';
+
+export {
+  filterRenewalsWithinDays,
+  formatShortDate,
+  sumAmounts,
+} from './dates.js';
