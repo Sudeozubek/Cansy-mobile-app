@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/i18n';
 
 type AppAlertOptions = {
   title?: string;
@@ -8,6 +8,7 @@ type AppAlertOptions = {
 };
 
 export function showAppAlert(message: string, options?: AppAlertOptions): void {
+  const t = getT();
   const title = options?.title ?? t.common.brandName;
 
   if (options?.onPress) {

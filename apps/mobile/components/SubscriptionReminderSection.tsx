@@ -10,7 +10,7 @@ import {
 } from '@/lib/hooks/use-subscription-reminder';
 import { useReminderSettings } from '@/lib/hooks/use-reminder-settings';
 import { syncPushTokenWithApi } from '@/lib/push-notifications';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -19,6 +19,7 @@ interface SubscriptionReminderSectionProps {
 }
 
 export function SubscriptionReminderSection({ subscriptionId }: SubscriptionReminderSectionProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { data: globalSettings } = useReminderSettings();
   const { data, isPending, isError, refetch } = useSubscriptionReminder(subscriptionId);

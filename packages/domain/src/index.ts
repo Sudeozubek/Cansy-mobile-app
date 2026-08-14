@@ -11,6 +11,7 @@ export {
   toMonthlyAmount,
   type CansyScoreBand,
   type CansyScoreInput,
+  type CansyScoreReasonCode,
   type CountdownUrgency,
 } from './money.js';
 

@@ -17,10 +17,11 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { useProviders } from '@/lib/hooks/use-providers';
 import { radius, typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 export default function ProviderPickerScreen() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const { data, isLoading } = useProviders(search);
   const bottomInset = useBottomTabInset();

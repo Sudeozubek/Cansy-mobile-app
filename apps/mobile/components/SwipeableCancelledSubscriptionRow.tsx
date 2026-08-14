@@ -4,7 +4,7 @@ import Swipeable from 'react-native-gesture-handler/Swipeable';
 import { Ionicons } from '@expo/vector-icons';
 import type { SubscriptionPublic } from '@cansy/shared-types';
 import { SubscriptionCard } from '@/components/SubscriptionCard';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useThemedStyles, useTheme } from '@/lib/use-theme';
 
@@ -23,6 +23,7 @@ export function SwipeableCancelledSubscriptionRow({
   onPress,
   onDelete,
 }: SwipeableCancelledSubscriptionRowProps) {
+  const { t } = useTranslation();
   const swipeableRef = useRef<Swipeable>(null);
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({

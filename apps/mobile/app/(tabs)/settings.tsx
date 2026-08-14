@@ -25,18 +25,21 @@ import { useReminderSettings, useUpdateReminderSettings } from '@/lib/hooks/use-
 import { getUserFullName, THEME_PREFERENCES, type ThemePreference } from '@cansy/shared-types';
 import { typography } from '@/lib/theme';
 import { useUpdateThemePreference } from '@/lib/hooks/use-theme-preference';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 import { useAuthStore } from '@/store/auth-store';
+import { LanguageChips } from '@/components/LanguageChips';
+import type { AppLocale } from '@/lib/i18n/locale';
 
-function formatMemberSince(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString('tr-TR', {
+function formatMemberSince(isoDate: string, locale: AppLocale): string {
+  const dateLocale = locale === 'en' ? 'en-US' : 'tr-TR';
+  return new Date(isoDate).toLocaleDateString(dateLocale, {
     month: 'long',
     year: 'numeric',
   });
 }
 
-function themeLabel(preference: ThemePreference): string {
+function themeLabel(preference: ThemePreference, t: ReturnType<typeof useTranslation>['t']): string {
   switch (preference) {
     case 'system':
       return t.settings.themeSystem;
@@ -48,6 +51,7 @@ function themeLabel(preference: ThemePreference): string {
 }
 
 export default function SettingsScreen() {
+  const { t, locale, setLocale } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const { data: reminderSettings, isPending: remindersPending, isError: remindersError, refetch: refetchReminders } = useReminderSettings();
@@ -177,7 +181,7 @@ export default function SettingsScreen() {
           <Text style={styles.profileEmail}>{user?.email}</Text>
           {user?.createdAt ? (
             <Text style={styles.profileMeta}>
-              {t.settings.memberSince.replace('{date}', formatMemberSince(user.createdAt))}
+              {t.settings.memberSince.replace('{date}', formatMemberSince(user.createdAt, locale))}
             </Text>
           ) : null}
         </GlassCard>
@@ -202,6 +206,14 @@ export default function SettingsScreen() {
           </QueryStateView>
         </GlassCard>
 
+        <Text style={styles.sectionLabel}>{t.settings.language}</Text>
+        <GlassCard style={styles.reminderCard}>
+          <LanguageChips
+            selected={locale}
+            onSelect={(next) => void setLocale(next)}
+          />
+        </GlassCard>
+
         <Text style={styles.sectionLabel}>{t.settings.appearance}</Text>
         <GlassCard style={styles.reminderCard}>
           <View style={styles.optionRow}>
@@ -215,7 +227,7 @@ export default function SettingsScreen() {
                   disabled={updateTheme.isPending}
                 >
                   <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                    {themeLabel(preference)}
+                    {themeLabel(preference, t)}
                   </Text>
                 </Pressable>
               );

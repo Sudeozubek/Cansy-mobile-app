@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import type { BillingCycle } from '@cansy/shared-types';
 import { BILLING_CYCLES } from '@cansy/shared-types';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
@@ -15,11 +14,13 @@ import { trackSubscriptionCreated, trackSubscriptionCreateFailedFromError } from
 import { showAppAlert } from '@/lib/app-alert';
 import { addBillingCycle, toIsoDate } from '@/lib/dates';
 import { useCreateSubscription } from '@/lib/hooks/use-subscriptions';
+import { navigateAfterSubscriptionsCreated } from '@/lib/navigation';
 import { radius, typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useThemedStyles } from '@/lib/use-theme';
 
 export default function ManualAddScreen() {
+  const { t } = useTranslation();
   const createSubscription = useCreateSubscription();
   const bottomInset = useBottomTabInset();
   const styles = useThemedStyles((c) => ({
@@ -77,7 +78,7 @@ export default function ManualAddScreen() {
     const today = toIsoDate(new Date());
 
     try {
-      await createSubscription.mutateAsync({
+      const created = await createSubscription.mutateAsync({
         customName: customName.trim(),
         amount: parsedAmount,
         currency: 'TRY',
@@ -86,7 +87,7 @@ export default function ManualAddScreen() {
         nextRenewalDate: renewalDate,
       });
       trackSubscriptionCreated({ source: 'manual', providerName: customName.trim() });
-      router.replace('/(tabs)/subscriptions');
+      navigateAfterSubscriptionsCreated([{ id: created.id }]);
     } catch (error) {
       trackSubscriptionCreateFailedFromError({ source: 'manual' }, error);
       const message =

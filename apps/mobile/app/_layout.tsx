@@ -19,6 +19,7 @@ import { recoverAppSurfaceAfterExternalBrowser } from '@/lib/recover-app-surface
 import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationListener';
 import { NativeAppearanceSync } from '@/components/NativeAppearanceSync';
 import { useAuthStore } from '@/store/auth-store';
+import { useLocaleStore } from '@/store/locale-store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Expo Go resume — ignore if already prevented
@@ -70,20 +71,22 @@ function ThemedAppShell({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
+  const hydrateLocale = useLocaleStore((s) => s.hydrate);
   const isHydrated = useAuthStore((s) => s.isHydrated);
+  const isLocaleHydrated = useLocaleStore((s) => s.isHydrated);
   const colorScheme = useAppColorScheme();
 
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    void Promise.all([hydrate(), hydrateLocale()]);
+  }, [hydrate, hydrateLocale]);
 
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!isHydrated || !isLocaleHydrated) return;
     void SplashScreen.hideAsync();
     if (useAuthStore.getState().accessToken) {
       void syncPushTokenWithApi();
     }
-  }, [isHydrated]);
+  }, [isHydrated, isLocaleHydrated]);
 
   useEffect(() => {
     const subscription = addNotificationResponseListener((subscriptionId) => {

@@ -19,6 +19,21 @@ export function openSubscriptionDetail(
   });
 }
 
+/** After create/import: open detail for one subscription, otherwise the list. */
+export function navigateAfterSubscriptionsCreated(
+  subscriptions: ReadonlyArray<{ id: string }>,
+): void {
+  if (subscriptions.length === 1) {
+    router.replace({
+      pathname: '/subscription/[id]',
+      params: { id: subscriptions[0]!.id, origin: 'subscriptions' },
+    });
+    return;
+  }
+
+  router.replace('/(tabs)/subscriptions');
+}
+
 export function normalizeNavigationOrigin(
   origin?: string | string[],
 ): SubscriptionDetailOrigin | undefined {

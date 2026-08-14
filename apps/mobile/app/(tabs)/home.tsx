@@ -8,17 +8,19 @@ import { HomeCansyScoreCard } from '@/components/HomeCansyScoreCard';
 import { MonthlySpendChart } from '@/components/MonthlySpendChart';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { QueryStateView } from '@/components/QueryStateView';
+import { RenewalTimelineRow } from '@/components/RenewalTimelineRow';
 import { SavingsSummaryCard } from '@/components/SavingsSummaryCard';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { formatMoney } from '@/lib/format';
 import { useDashboard } from '@/lib/hooks/use-dashboard';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 import { useAuthStore } from '@/store/auth-store';
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const { data, isPending, isError, refetch } = useDashboard();
   const greetingName = user ? getUserGreetingName(user) : '';
@@ -102,27 +104,6 @@ export default function HomeScreen() {
     },
     sectionTitle: { fontSize: typography.h2.fontSize, fontWeight: '600', color: c.inkNavy },
     empty: { color: c.inkSecondary },
-    upcomingRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 14,
-      paddingHorizontal: 4,
-      gap: 12,
-    },
-    upcomingRowDivider: {
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-    },
-    timeline: { width: 12, alignItems: 'center', alignSelf: 'stretch' },
-    timelineDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: c.lavender,
-      marginTop: 6,
-    },
-    timelineDotUrgent: { backgroundColor: c.warning },
-    timelineLine: { flex: 1, width: 2, backgroundColor: c.lavenderSoft, marginTop: 4 },
     upcomingBody: { flex: 1 },
     upcomingName: { fontSize: typography.body.fontSize, fontWeight: '600', color: c.inkNavy },
     upcomingMeta: { marginTop: 2, fontSize: typography.caption.fontSize, color: c.inkSecondary },
@@ -222,46 +203,33 @@ export default function HomeScreen() {
                   <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
                 ) : (
                   dashboard.upcomingThisWeek.items.map((item, index) => {
+                    const isFirst = index === 0;
                     const isLast = index === dashboard.upcomingThisWeek.items.length - 1;
                     return (
-                      <Pressable
+                      <RenewalTimelineRow
                         key={item.subscriptionId}
+                        isFirst={isFirst}
+                        isLast={isLast}
+                        urgent={item.daysUntilRenewal <= 3}
                         onPress={() => openSubscriptionDetail(item.subscriptionId, 'home')}
                       >
-                        <View
-                          style={[styles.upcomingRow, !isLast && styles.upcomingRowDivider]}
-                        >
-                          <View style={styles.timeline}>
-                            <View
-                              style={[
-                                styles.timelineDot,
-                                item.daysUntilRenewal <= 3 && styles.timelineDotUrgent,
-                              ]}
-                            />
-                            {!isLast ? <View style={styles.timelineLine} /> : null}
-                          </View>
-                          <ProviderLogo
-                            name={item.providerName}
-                            slug={item.providerSlug}
-                            logoUrl={item.providerLogoUrl}
-                            size={44}
-                          />
-                          <View style={styles.upcomingBody}>
-                            <Text style={styles.upcomingName}>{item.providerName}</Text>
-                            <Text style={styles.upcomingMeta}>
-                              {t.home.renewalIn.replace('{days}', String(item.daysUntilRenewal))}
-                            </Text>
-                          </View>
-                          <Text style={styles.upcomingAmount}>
-                            {formatMoney(item.amount, item.currency)}
+                        <ProviderLogo
+                          name={item.providerName}
+                          slug={item.providerSlug}
+                          logoUrl={item.providerLogoUrl}
+                          size={44}
+                        />
+                        <View style={styles.upcomingBody}>
+                          <Text style={styles.upcomingName}>{item.providerName}</Text>
+                          <Text style={styles.upcomingMeta}>
+                            {t.home.renewalIn.replace('{days}', String(item.daysUntilRenewal))}
                           </Text>
-                          <Ionicons
-                            name="chevron-forward"
-                            size={16}
-                            color={colors.inkTertiary}
-                          />
                         </View>
-                      </Pressable>
+                        <Text style={styles.upcomingAmount}>
+                          {formatMoney(item.amount, item.currency)}
+                        </Text>
+                        <Ionicons name="chevron-forward" size={16} color={colors.inkTertiary} />
+                      </RenewalTimelineRow>
                     );
                   })
                 )}

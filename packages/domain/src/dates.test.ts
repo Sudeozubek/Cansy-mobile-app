@@ -64,4 +64,8 @@ describe('formatInsightPeriodLabel', () => {
   it('formats period keys for Turkish UI', () => {
     expect(formatInsightPeriodLabel('2026-08')).toBe('Ağustos 2026');
   });
+
+  it('formats period keys for English UI', () => {
+    expect(formatInsightPeriodLabel('2026-08', 'en')).toBe('August 2026');
+  });
 });

@@ -1,14 +1,15 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 14 Ağustos 2026 (gece — Phase 5 başlangıç)
+> **Son güncelleme:** 14 Ağustos 2026 (gece — Expo bağlandı, EAS build ertelendi)
 
 ---
 
 ## Genel durum
 
 **Faz:** **Phase 5** — polish, i18n, dark mode, analytics, store hazırlığı *(devam ediyor)*  
-**Önceki faz:** Phase 4 (import + AI extract) — çekirdek tamam; canlı import QA kaldı  
+**EAS / App Store:** Expo projesi bağlı; **ilk iOS build Apple Developer kaydı tamamlanınca** (kullanıcı erteledi — $99/yıl)  
+**Önceki faz:** Phase 4 (import + AI extract) — çekirdek tamam; **canlı import QA** kaldı  
 **MVP hedefi:** [docs/01-PRODUCT.md](01-PRODUCT.md) · **Tasarım referansı:** `design/mockups/v4-*.png`
 
 **AI stratejisi (üç hat, kısmen uygulandı):**
@@ -18,6 +19,46 @@
 | Import | AI extract → validate → kullanıcı onay → kayıt | Tamam (canlı QA bekliyor) |
 | Para | Skor, tasarruf, grafik = %100 deterministik | Tamam |
 | Insights | Hesaplanmış rakamları AI Türkçe özetler | API + mobil UI + aylık cache |
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, Expo / EAS hazırlık)
+
+### Expo projesi bağlandı
+- **`app.json`:** `extra.eas.projectId` = `5bd3be4f-a755-461b-a711-b9802bb3deb1`
+- **`app.json`:** `owner` = `sudeozubeks-team`
+- Expo hesabı: `sudeozubek` / `sudeozubeks-team` (Owner)
+- **`eas-cli` komutu:** `npx eas` değil → `npx eas-cli@latest` (check-store script güncellendi)
+
+### EAS iOS build denemesi (tamamlanmadı — bilinçli erteleme)
+- `eas-cli login` ✅
+- `eas build --profile preview --platform ios` → Apple ID doğrulandı ama **Developer Program kaydı tamamlanamadı**
+- Hata: *"Your enrollment could not be completed at this time"* / ödeme alınmadı
+- **Karar:** Uygulama bitene kadar EAS build ertelendi; geliştirme `npm run dev:mobile` + simulator ile devam
+
+### Bağımlılıklar
+- `sharp` eklendi (`generate:icons`) → kök **`package-lock.json`** npm tarafından güncellendi (commit et; elle düzenleme)
+
+---
+
+## Sıradaki adım (EAS hariç — öncelik sırası)
+
+1. **Phase 4 kapanış — canlı import QA**  
+   Gerçek PDF + ekran görüntüsü yükle → review → kayıt uçtan uca (`GEMINI_API_KEY` + `dev:api` açık).
+
+2. **Dark mode QA (simulator)**  
+   Tüm tab ekranları + auth + onboarding + abonelik detay + import review + sheet'ler.
+
+3. **API deploy (staging)**  
+   `EXPO_PUBLIC_API_URL` localhost yerine canlı URL; mobil gerçek cihazda test için (EAS beklemeden LAN/simulator + ileride telefon).
+
+4. **İptal akışı cihaz QA**  
+   Safari / in-app browser dönüşü, `pending_cancel` → onay → tasarruf.
+
+5. **Opsiyonel polish**  
+   Insights: iptal onayı sonrası material-change yenileme; logo görünümü katalog QA.
+
+**EAS / store (kullanıcı hazır olunca):** Apple Developer aktif → `npx eas-cli@latest build --profile preview --platform ios` veya Android APK (ücretsiz).
 
 ---
 
@@ -43,10 +84,11 @@
 - [x] App icon / splash (`apps/mobile/assets/` — `npm run generate:icons -w @cansy/mobile`)
 - [x] Gizlilik politikası API route (`GET /privacy` → `apps/api/static/privacy.html`)
 - [x] Store pre-flight script (`npm run check:store -w @cansy/mobile`)
-- [x] `eas init` — Expo projectId `5bd3be4f-a755-461b-a711-b9802bb3deb1` (`app.json`)
-- [ ] İlk preview/production build (Expo'da `eas login` gerekir)
+- [x] Expo projectId + owner (`app.json`)
+- [ ] **EAS build** — Apple Developer aktif olunca (ertelendi)
 - [ ] `cansy.app/privacy` → API `/privacy` redirect (veya statik CDN)
-- [ ] Dark mode QA — ana ekranlar cihazda test
+- [x] i18n locale switcher (onboarding + ayarlar, SecureStore persist)
+- [ ] Dark mode QA — ana ekranlar simulator/cihazda test
 - [x] Store altyapısı: `eas.json`, gizlilik/destek linkleri, iOS/Android izin metinleri
 - [x] `en.ts` tam çeviri (store prep)
 - [x] Tab bar altı fade (`TabBarBottomFade`) — scroll içeriği cam navbar altından görünmez
@@ -233,15 +275,16 @@
 
 **Phase 5 kapsamı** ([AGENTS.md](../AGENTS.md)): polish, **i18n**, **dark mode**, analytics **instrumentation**, store readiness, `User` lifecycle alanları.
 
-### Öncelik 1 — Phase 5 çekirdek
+### Öncelik 1 — Phase 5 çekirdek (EAS build hariç)
 - [x] Dark mode tutarlılık geçişi (auth, onboarding, add akışı, token'lar)
 - [x] i18n: placeholder'lar + `en.ts` tam çeviri
 - [x] Analytics instrumentation (huni + hata + auth/onboarding/push)
-- [x] Store altyapısı: EAS, gizlilik/destek, izin metinleri
+- [x] Store altyapısı: EAS config, gizlilik/destek, izin metinleri, Expo projectId
 - [x] Store asset QA: icon, splash, adaptive, notification icon
-- [ ] `eas init` + preview build
+- [ ] Dark mode QA (simulator)
+- [ ] EAS preview build — **Apple Developer sonrası** (ertelendi)
 
-### Öncelik 2 — Phase 4 kapanış (paralel / hızlı QA)
+### Öncelik 2 — Phase 4 kapanış (sıradaki iş)
 - [ ] Görsel/PDF import uçtan uca QA (gerçek ekran görüntüsü + fatura)
 
 ### Öncelik 3 — Phase 5 polish
@@ -298,6 +341,10 @@
 | İptal sheet | `apps/mobile/components/CancellationSheet.tsx` |
 | İptal başarı sheet | `apps/mobile/components/CancellationSuccessSheet.tsx` |
 | ChatGPT iptal URL | `apps/api/prisma/catalog.ts` (`chatgpt.com/#settings/Account`) |
+| Gizlilik route | `apps/api/static/privacy.html`, `apps/api/src/modules/legal/legal.routes.ts` |
+| Store check | `apps/mobile/scripts/check-store-readiness.mjs` |
+| Expo config | `apps/mobile/app.json` (projectId, owner) |
+| App icons script | `apps/mobile/scripts/generate-app-icons.mjs` |
 | Env şablonu | `.env.example` |
 | Abonelik hatırlatma | `apps/mobile/components/SubscriptionReminderCard.tsx` |
 | Marka logoları | `packages/config/src/provider-brands.ts` |
@@ -328,3 +375,4 @@ GEMINI_MODEL=gemini-3.1-flash-lite
 - **Para / skor / tasarruf toplamları = deterministik kod + test.** AI sadece extract ve insights metni.
 - **Onaylanan vs potansiyel tasarruf** asla karıştırılmamalı (`docs/06-DO-NOT.md`).
 - Insights: ay boyunca aynı metin; yeni ayda otomatik yeni analiz. Model adı UI'da gösterilmez.
+- **Bağımlılıklar:** Sadece `package.json` düzenle; kök `package-lock.json` npm'in ürettiği kilit dosyası — commit et, elle düzenleme.

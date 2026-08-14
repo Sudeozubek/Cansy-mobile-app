@@ -8,10 +8,11 @@ import { ScreenTitle } from '@/components/ui/Typography';
 import { formatMoney } from '@/lib/format';
 import { useDashboard } from '@/lib/hooks/use-dashboard';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useThemedStyles } from '@/lib/use-theme';
 
 export default function SavingsScreen() {
+  const { t } = useTranslation();
   const { data, isPending, isError, refetch } = useDashboard();
   const bottomInset = useBottomTabInset();
   const styles = useThemedStyles((c) => ({

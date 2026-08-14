@@ -27,7 +27,8 @@ import {
   type ImportSource,
 } from '@/lib/analytics-events';
 import { showAppAlert } from '@/lib/app-alert';
-import { t } from '@/lib/i18n';
+import { navigateAfterSubscriptionsCreated } from '@/lib/navigation';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -42,6 +43,7 @@ function buildDefaultEdits(
 }
 
 export default function ImportReviewScreen() {
+  const { t } = useTranslation();
   const { jobId, source: sourceParam } = useLocalSearchParams<{
     jobId: string;
     source?: string | string[];
@@ -166,9 +168,7 @@ export default function ImportReviewScreen() {
           createdCount: result.createdCount,
           selectedCount: selections.length,
         });
-        showAppAlert(t.import.success.replace('{count}', String(result.createdCount)), {
-          onPress: () => router.replace('/(tabs)/subscriptions'),
-        });
+        navigateAfterSubscriptionsCreated(result.subscriptions);
       })
       .catch((error) => {
         trackImportFailedFromError({ stage: 'confirm', jobId, source: importSource }, error);

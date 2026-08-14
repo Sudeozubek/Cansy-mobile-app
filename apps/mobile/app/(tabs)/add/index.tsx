@@ -5,10 +5,11 @@ import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useThemedStyles } from '@/lib/use-theme';
 
 export default function AddScreen() {
+  const { t } = useTranslation();
   const bottomInset = useBottomTabInset();
   const styles = useThemedStyles((c) => ({
     safe: { flex: 1 },

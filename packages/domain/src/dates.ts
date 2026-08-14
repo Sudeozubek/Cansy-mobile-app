@@ -84,8 +84,11 @@ export function getInsightPeriodMonth(date: Date, timeZone = 'Europe/Istanbul'):
   return `${year}-${month}`;
 }
 
-/** Human label for `YYYY-MM` period keys — e.g. `Ağustos 2026`. */
-export function formatInsightPeriodLabel(periodMonth: string): string {
+/** Human label for `YYYY-MM` period keys — e.g. `Ağustos 2026` / `August 2026`. */
+export function formatInsightPeriodLabel(
+  periodMonth: string,
+  locale: 'tr' | 'en' = 'tr',
+): string {
   const match = /^(\d{4})-(\d{2})$/.exec(periodMonth);
   if (!match) {
     throw new Error(`Invalid period month: ${periodMonth}`);
@@ -95,6 +98,13 @@ export function formatInsightPeriodLabel(periodMonth: string): string {
   const month = Number(match[2]);
   if (month < 1 || month > 12) {
     throw new Error(`Invalid period month: ${periodMonth}`);
+  }
+
+  if (locale === 'en') {
+    return new Date(year, month - 1, 1).toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
   return `${MONTH_LABELS_LONG_TR[month - 1]} ${year}`;

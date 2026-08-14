@@ -315,6 +315,7 @@ model SavingsInsight {
   id          String   @id @default(cuid())
   userId      String
   periodMonth String
+  locale      String   @default("tr")
   summary     String
   highlights  Json
   source      String
@@ -325,7 +326,7 @@ model SavingsInsight {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, periodMonth])
+  @@unique([userId, periodMonth, locale])
   @@index([userId])
 }
 

@@ -1,4 +1,4 @@
-import { getCansyScoreLabel } from '@cansy/domain';
+import { formatScoreBandLabel } from '@/lib/score-i18n';
 import type { CansyScoreBand } from '@cansy/domain';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Text, View } from 'react-native';
@@ -140,7 +140,7 @@ export function CansyScoreArc({
       {showScore && band ? (
         <View style={styles.scoreOverlay} pointerEvents="none">
           <Text style={styles.score}>{score}</Text>
-          <Text style={styles.label}>{getCansyScoreLabel(band)}</Text>
+          <Text style={styles.label}>{formatScoreBandLabel(band)}</Text>
         </View>
       ) : null}
     </View>

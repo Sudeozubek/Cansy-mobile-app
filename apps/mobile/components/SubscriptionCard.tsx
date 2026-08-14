@@ -5,7 +5,7 @@ import { ProviderLogo } from '@/components/ProviderLogo';
 import { RenewalCountdownBadge } from '@/components/RenewalCountdownBadge';
 import { formatMoney } from '@/lib/format';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 interface SubscriptionCardProps {
@@ -19,6 +19,7 @@ export function SubscriptionCard({
   onPress,
   showDivider = true,
 }: SubscriptionCardProps) {
+  const { t } = useTranslation();
   const styles = useThemedStyles((c) => ({
     row: {
       flexDirection: 'row',

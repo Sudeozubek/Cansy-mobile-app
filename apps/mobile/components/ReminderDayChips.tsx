@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useThemedStyles } from '@/lib/use-theme';
 
 interface ReminderDayChipsProps {
@@ -16,6 +16,7 @@ export function ReminderDayChips({
   onSelect,
   disabled = false,
 }: ReminderDayChipsProps) {
+  const { t } = useTranslation();
   const styles = useThemedStyles((c) => ({
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {

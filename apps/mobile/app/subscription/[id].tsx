@@ -64,13 +64,14 @@ import { showAppAlert } from '@/lib/app-alert';
 import { leaveSubscriptionDetail, normalizeNavigationOrigin } from '@/lib/navigation';
 import { openCancellationUrl } from '@/lib/open-external-url';
 import { waitForUiSettle } from '@/lib/wait-for-ui-settle';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 type EditField = 'amount' | 'renewal' | 'cycle';
 
 export default function SubscriptionDetailScreen() {
+  const { t } = useTranslation();
   const { id, origin: originParam } = useLocalSearchParams<{
     id: string;
     origin?: string | string[];
@@ -111,14 +112,6 @@ export default function SubscriptionDetailScreen() {
     hero: {
       alignItems: 'center',
       paddingBottom: 12,
-    },
-    heroGlow: {
-      position: 'absolute',
-      top: 0,
-      width: 160,
-      height: 80,
-      borderRadius: 80,
-      backgroundColor: c.atmosphereIndigo,
     },
     heroName: {
       marginTop: 8,
@@ -468,7 +461,6 @@ export default function SubscriptionDetailScreen() {
               contentContainerStyle={styles.scroll}
             >
               <View style={styles.hero}>
-                <View style={styles.heroGlow} />
                 <ProviderLogo
                   name={data.providerName}
                   slug={data.providerSlug}
@@ -696,6 +688,7 @@ function InlineEditActions({
   onCancel: () => void;
   loading: boolean;
 }) {
+  const { t } = useTranslation();
   const styles = useThemedStyles((c) => ({
     row: { flexDirection: 'row', gap: 8, marginTop: 8 },
     save: {

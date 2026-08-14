@@ -1,13 +1,14 @@
-import { formatInsightPeriodLabel, formatShortDate } from '@cansy/domain';
+import { formatInsightPeriodLabel } from '@cansy/domain';
 import { Text, View } from 'react-native';
 import { QueryStateView } from '@/components/QueryStateView';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { useSavingsInsights } from '@/lib/hooks/use-savings-insights';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useThemedStyles } from '@/lib/use-theme';
 
 export function SavingsInsightsCard() {
+  const { t, locale } = useTranslation();
   const { data, isPending, isError, refetch } = useSavingsInsights();
   const styles = useThemedStyles((c) => ({
     card: { marginBottom: 16 },
@@ -75,8 +76,14 @@ export function SavingsInsightsCard() {
           ))}
           <Text style={styles.footnote}>
             {t.savings.insightsPeriodNote
-              .replace('{period}', formatInsightPeriodLabel(insights.periodMonth))
-              .replace('{date}', formatShortDate(insights.generatedAt))}
+              .replace('{period}', formatInsightPeriodLabel(insights.periodMonth, locale))
+              .replace(
+                '{date}',
+                new Date(insights.generatedAt).toLocaleDateString(
+                  locale === 'en' ? 'en-US' : 'tr-TR',
+                  { day: 'numeric', month: 'long', year: 'numeric' },
+                ),
+              )}
           </Text>
           <Text style={styles.footnoteSecondary}>
             {insights.source === 'ai'

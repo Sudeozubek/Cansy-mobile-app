@@ -1,6 +1,6 @@
 import Svg, { Circle } from 'react-native-svg';
 import { Text, View } from 'react-native';
-import { getCansyScoreLabel } from '@cansy/domain';
+import { formatScoreBandLabel } from '@/lib/score-i18n';
 import type { CansyScoreBand } from '@cansy/domain';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
@@ -68,7 +68,7 @@ export function CansyScoreRing({ score, band, size = 88 }: CansyScoreRingProps) 
       </Svg>
       <View style={styles.center}>
         <Text style={styles.score}>{score}</Text>
-        <Text style={styles.label}>{getCansyScoreLabel(band)}</Text>
+        <Text style={styles.label}>{formatScoreBandLabel(band)}</Text>
       </View>
     </View>
   );

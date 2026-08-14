@@ -1,25 +1,36 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import type { AppLocale } from '@/lib/i18n/locale';
+import { LanguageChips } from '@/components/LanguageChips';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PrimaryButton } from '@/components/ui/Button';
 import { GhostButton } from '@/components/ui/Button';
 import { trackOnboardingCompleted } from '@/lib/analytics-events';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
 import { useThemedStyles } from '@/lib/use-theme';
 
-const slides = [
-  { title: t.onboarding.slide1Title, body: t.onboarding.slide1Body },
-  { title: t.onboarding.slide2Title, body: t.onboarding.slide2Body },
-  { title: t.onboarding.slide3Title, body: t.onboarding.slide3Body },
-];
+type OnboardingPhase = 'slides' | 'language';
 
 export default function OnboardingScreen() {
+  const { t, locale, setLocale } = useTranslation();
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
+  const [phase, setPhase] = useState<OnboardingPhase>('slides');
   const [index, setIndex] = useState(0);
+  const [draftLocale, setDraftLocale] = useState<AppLocale>(locale);
+
+  const slides = useMemo(
+    () => [
+      { title: t.onboarding.slide1Title, body: t.onboarding.slide1Body },
+      { title: t.onboarding.slide2Title, body: t.onboarding.slide2Body },
+      { title: t.onboarding.slide3Title, body: t.onboarding.slide3Body },
+    ],
+    [t],
+  );
+
   const slide = slides[index];
   const styles = useThemedStyles((c) => ({
     container: { padding: 24, justifyContent: 'center' },
@@ -48,29 +59,52 @@ export default function OnboardingScreen() {
     cta: { width: '100%' },
   }));
 
+  const finishOnboarding = async (method: 'finished' | 'skipped', slidesViewed: number) => {
+    await setLocale(draftLocale);
+    trackOnboardingCompleted({ method, slidesViewed });
+    await completeOnboarding();
+    router.replace('/auth');
+  };
+
+  if (phase === 'language') {
+    return (
+      <AtmosphereBackground style={styles.container}>
+        <GlassCard style={styles.card}>
+          <Text style={styles.title}>{t.onboarding.languageTitle}</Text>
+          <Text style={styles.body}>{t.onboarding.languageBody}</Text>
+          <View style={{ marginTop: 20 }}>
+            <LanguageChips selected={draftLocale} onSelect={setDraftLocale} />
+          </View>
+        </GlassCard>
+
+        <PrimaryButton
+          label={t.common.start}
+          onPress={() => void finishOnboarding('finished', slides.length)}
+          style={styles.cta}
+        />
+      </AtmosphereBackground>
+    );
+  }
+
   if (!slide) return null;
 
   const isLast = index === slides.length - 1;
 
-  const handleNext = async () => {
+  const handleNext = () => {
     if (isLast) {
-      trackOnboardingCompleted({ method: 'finished', slidesViewed: slides.length });
-      await completeOnboarding();
-      router.replace('/auth');
+      setPhase('language');
       return;
     }
     setIndex((value) => value + 1);
   };
 
-  const handleSkip = async () => {
-    trackOnboardingCompleted({ method: 'skipped', slidesViewed: index + 1 });
-    await completeOnboarding();
-    router.replace('/auth');
+  const handleSkip = () => {
+    setPhase('language');
   };
 
   return (
     <AtmosphereBackground style={styles.container}>
-      <GhostButton label={t.common.skip} onPress={() => void handleSkip()} style={styles.skip} />
+      <GhostButton label={t.common.skip} onPress={handleSkip} style={styles.skip} />
 
       <GlassCard style={styles.card}>
         <Text style={styles.title}>{slide.title}</Text>
@@ -87,8 +121,8 @@ export default function OnboardingScreen() {
       </View>
 
       <PrimaryButton
-        label={isLast ? t.common.start : t.common.continue}
-        onPress={() => void handleNext()}
+        label={isLast ? t.common.continue : t.common.continue}
+        onPress={handleNext}
         style={styles.cta}
       />
     </AtmosphereBackground>

@@ -6,7 +6,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabBarBottomFade } from '@/components/TabBarBottomFade';
 import { TAB_BAR_HEIGHT, SCREEN_HORIZONTAL_PADDING } from '@/lib/tab-bar';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { createTabPopToRootListener } from '@/lib/navigation';
 import { useTheme } from '@/lib/use-theme';
 
@@ -35,6 +35,7 @@ function AddTabButton({
 }
 
 export default function TabsLayout() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
   const bottomOffset = Math.max(insets.bottom, 12);

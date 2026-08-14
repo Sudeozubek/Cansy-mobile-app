@@ -11,7 +11,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -66,6 +66,7 @@ function toAreaPath(
 }
 
 export function MonthlySpendChart({ points }: MonthlySpendChartProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     sectionTitle: {

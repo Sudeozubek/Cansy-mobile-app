@@ -17,11 +17,12 @@ import {
 } from '@/lib/analytics-events';
 import { showAppAlert } from '@/lib/app-alert';
 import { useUploadImageImport, useUploadPdfImport } from '@/lib/hooks/use-import';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 export default function ImportCenterScreen() {
+  const { t } = useTranslation();
   const uploadPdf = useUploadPdfImport();
   const uploadImage = useUploadImageImport();
   const [busy, setBusy] = useState(false);

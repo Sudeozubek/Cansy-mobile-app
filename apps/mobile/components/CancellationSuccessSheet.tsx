@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { PrimaryButton } from '@/components/ui/Button';
 import { GlassBottomSheet } from '@/components/ui/GlassBottomSheet';
 import { formatMoney } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { radius, typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -24,6 +24,7 @@ export function CancellationSuccessSheet({
   providerName,
   onClose,
 }: CancellationSuccessSheetProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const gradientId = useId().replace(/:/g, '');
   const styles = useThemedStyles((c) => ({

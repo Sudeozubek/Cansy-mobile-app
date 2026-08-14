@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { getCountdownUrgency } from '@cansy/domain';
 import { formatRenewalLabel } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -14,6 +14,7 @@ export function RenewalCountdownBadge({
   daysUntilRenewal,
   cancelled = false,
 }: RenewalCountdownBadgeProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     neutral: {

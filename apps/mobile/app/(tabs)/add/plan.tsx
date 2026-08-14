@@ -26,11 +26,14 @@ import { addBillingCycle, isValidIsoDate, parseIsoDate, toIsoDate } from '@/lib/
 import { formatMoney } from '@/lib/format';
 import { useProvider } from '@/lib/hooks/use-providers';
 import { useCreateSubscription } from '@/lib/hooks/use-subscriptions';
+import { navigateAfterSubscriptionsCreated } from '@/lib/navigation';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 export default function PlanPickerScreen() {
+  const { t } = useTranslation();
   const { providerId } = useLocalSearchParams<{ providerId: string }>();
   const { data: provider, isLoading } = useProvider(providerId ?? '');
   const createSubscription = useCreateSubscription();
@@ -94,7 +97,7 @@ export default function PlanPickerScreen() {
     }
 
     try {
-      await createSubscription.mutateAsync({
+      const created = await createSubscription.mutateAsync({
         providerId: provider.id,
         planId: selectedPlan.id,
         amount: selectedPlan.defaultAmount,
@@ -104,7 +107,7 @@ export default function PlanPickerScreen() {
         nextRenewalDate: renewalDate,
       });
       trackSubscriptionCreated({ source: 'catalog', providerName: provider.name });
-      router.replace('/(tabs)/subscriptions');
+      navigateAfterSubscriptionsCreated([{ id: created.id }]);
     } catch (error) {
       trackSubscriptionCreateFailedFromError({ source: 'catalog' }, error);
       const message =
@@ -253,5 +256,5 @@ function PlanRow({
 }
 
 function billingCycleLabel(cycle: PlanPublic['billingCycle']): string {
-  return t.add.cycles[cycle];
+  return getT().add.cycles[cycle];
 }

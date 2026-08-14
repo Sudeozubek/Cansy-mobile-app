@@ -5,7 +5,7 @@ import { GlassBottomSheet } from '@/components/ui/GlassBottomSheet';
 import { formatMoney, formatRenewalLabel } from '@/lib/format';
 import { radius, typography } from '@/lib/theme';
 import { useThemedStyles } from '@/lib/use-theme';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 
 export type CancellationSheetStep = 'destination' | 'waiting' | 'confirm';
 
@@ -32,6 +32,7 @@ export function CancellationSheet({
   onWaitingDone,
   onConfirm,
 }: CancellationSheetProps) {
+  const { t } = useTranslation();
   const styles = useThemedStyles((c) => ({
     card: {
       borderRadius: radius.lg,

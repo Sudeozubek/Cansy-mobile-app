@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { typography } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 interface ScreenHeaderProps {
@@ -11,6 +12,7 @@ interface ScreenHeaderProps {
 }
 
 export function ScreenHeader({ title, onBack, onMenuPress }: ScreenHeaderProps) {
+  const { t } = useTranslation();
   const handleBack = onBack ?? (() => router.back());
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
@@ -50,7 +52,7 @@ export function ScreenHeader({ title, onBack, onMenuPress }: ScreenHeaderProps) 
     <View style={styles.row}>
       <Pressable onPress={handleBack} style={styles.backButton} hitSlop={8}>
         <Ionicons name="chevron-back" size={22} color={colors.indigo} />
-        <Text style={styles.backLabel}>Geri</Text>
+        <Text style={styles.backLabel}>{t.common.back}</Text>
       </Pressable>
       {title ? <Text style={styles.title}>{title}</Text> : <View style={{ flex: 1 }} />}
       {onMenuPress ? (

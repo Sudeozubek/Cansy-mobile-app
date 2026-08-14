@@ -1,6 +1,6 @@
 import { assessPasswordStrength, type PasswordStrengthLevel } from '@cansy/domain';
 import { Text, View } from 'react-native';
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/i18n';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -11,6 +11,7 @@ interface PasswordStrengthMeterProps {
 const SEGMENT_COUNT = 4;
 
 function levelLabel(level: PasswordStrengthLevel): string {
+  const t = getT();
   switch (level) {
     case 'empty':
       return t.auth.passwordStrength.empty;

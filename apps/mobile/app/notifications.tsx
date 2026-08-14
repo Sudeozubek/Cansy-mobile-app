@@ -17,13 +17,14 @@ import { ScreenTitle } from '@/components/ui/Typography';
 import { formatMoney, formatShortDate } from '@/lib/format';
 import { useReminderSettings, useUpdateReminderSettings } from '@/lib/hooks/use-reminder-settings';
 import { useRenewals } from '@/lib/hooks/use-renewals';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { syncPushTokenWithApi } from '@/lib/push-notifications';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 export default function NotificationsScreen() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { data: reminderSettings, isPending: remindersPending, isError: remindersError, refetch: refetchReminders } =
     useReminderSettings();

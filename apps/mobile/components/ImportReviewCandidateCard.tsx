@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { TextField } from '@/components/ui/TextField';
 import { formatMoney } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
@@ -34,6 +34,7 @@ export function ImportReviewCandidateCard({
   onToggleExpand,
   onEditChange,
 }: ImportReviewCandidateCardProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     card: { marginBottom: 10 },

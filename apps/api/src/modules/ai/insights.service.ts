@@ -11,14 +11,10 @@ import { getAIRouter } from '../../lib/ai.js';
 import { decimalToNumber } from '../../lib/mappers.js';
 import { prisma } from '../../lib/prisma.js';
 import { DashboardService } from '../dashboard/dashboard.service.js';
-
-const INSIGHTS_SYSTEM_PROMPT = `Sen Cansy tasarruf asistanısın. Sana verilen JSON'daki rakamları kullanarak Türkçe, sakin ve net bir özet yaz.
-Yeni rakam uydurma. Kesin iddia etme. Potansiyel ve onaylanan tasarrufu karıştırma.
-Sadece geçerli JSON döndür:
-{
-  "summary": "string (max 2 cümle)",
-  "highlights": ["string", "..."] 
-}`;
+import {
+  buildInsightsSystemPrompt,
+  type InsightLocale,
+} from './insights-locale.js';
 
 interface InsightContext {
   monthlySpend: number;
@@ -68,48 +64,88 @@ export class InsightsService {
     };
   }
 
-  buildDeterministicInsights(context: InsightContext): GeneratedInsight {
+  buildDeterministicInsights(context: InsightContext, locale: InsightLocale): GeneratedInsight {
     const highlights: string[] = [];
+    const numberLocale = locale === 'en' ? 'en-US' : 'tr-TR';
+    const formatMoney = (amount: number) => `₺${amount.toLocaleString(numberLocale)}`;
 
     if (context.confirmedSavings > 0) {
-      highlights.push(`Onaylanan tasarrufun: ₺${context.confirmedSavings.toLocaleString('tr-TR')}.`);
+      highlights.push(
+        locale === 'en'
+          ? `Confirmed savings: ${formatMoney(context.confirmedSavings)}.`
+          : `Onaylanan tasarrufun: ${formatMoney(context.confirmedSavings)}.`,
+      );
     }
     if (context.potentialSavings > 0) {
-      highlights.push(`Potansiyel tasarruf: ₺${context.potentialSavings.toLocaleString('tr-TR')}.`);
+      highlights.push(
+        locale === 'en'
+          ? `Potential savings: ${formatMoney(context.potentialSavings)}.`
+          : `Potansiyel tasarruf: ${formatMoney(context.potentialSavings)}.`,
+      );
     }
     if (context.attentionCount > 0) {
-      highlights.push(`${context.attentionCount} abonelik inceleme gerektiriyor.`);
+      highlights.push(
+        locale === 'en'
+          ? `${context.attentionCount} subscriptions need a review.`
+          : `${context.attentionCount} abonelik inceleme gerektiriyor.`,
+      );
     }
     if (context.upcomingWeekTotal > 0) {
       highlights.push(
-        `Bu hafta yaklaşık ₺${context.upcomingWeekTotal.toLocaleString('tr-TR')} ödeme var.`,
+        locale === 'en'
+          ? `About ${formatMoney(context.upcomingWeekTotal)} due this week.`
+          : `Bu hafta yaklaşık ${formatMoney(context.upcomingWeekTotal)} ödeme var.`,
       );
     }
     if (highlights.length === 0) {
-      highlights.push('Aboneliklerini düzenli tutmaya devam et.');
+      highlights.push(
+        locale === 'en'
+          ? 'Keep your subscriptions organized.'
+          : 'Aboneliklerini düzenli tutmaya devam et.',
+      );
     }
 
     const band = getCansyScoreBand(
       context.reviewSubscriptions[0]?.score ?? 100,
     );
 
+    const portfolioNote =
+      band === 'good'
+        ? locale === 'en'
+          ? 'your portfolio looks generally balanced'
+          : 'portföyün genel olarak dengeli'
+        : locale === 'en'
+          ? 'there is room to improve in some areas'
+          : 'bazı kalemlerde iyileştirme fırsatı sunuyor';
+
+    const summary =
+      locale === 'en'
+        ? `Your monthly subscription spend is ${formatMoney(context.monthlySpend)}. You have ${context.activeCount} active subscriptions; ${portfolioNote}.`
+        : `Aylık abonelik harcaman ${formatMoney(context.monthlySpend)}. ${context.activeCount} aktif aboneliğin var; ${portfolioNote}.`;
+
     return {
-      summary: `Aylık abonelik harcaman ₺${context.monthlySpend.toLocaleString('tr-TR')}. ${context.activeCount} aktif aboneliğin var; portföyün ${band === 'good' ? 'genel olarak dengeli' : 'bazı kalemlerde iyileştirme fırsatı sunuyor'}.`,
+      summary,
       highlights: highlights.slice(0, 4),
       source: 'deterministic',
     };
   }
 
-  private async generateInsight(context: InsightContext): Promise<GeneratedInsight> {
+  private async generateInsight(
+    context: InsightContext,
+    locale: InsightLocale,
+  ): Promise<GeneratedInsight> {
     try {
       const ai = getAIRouter();
       const result = await ai.complete(
         'insight_text',
         [
-          { role: 'system', content: INSIGHTS_SYSTEM_PROMPT },
+          { role: 'system', content: buildInsightsSystemPrompt(locale) },
           {
             role: 'user',
-            content: `Bu verilerle tasarruf analizi yaz:\n${JSON.stringify(context)}`,
+            content:
+              locale === 'en'
+                ? `Write a savings analysis from this data:\n${JSON.stringify(context)}`
+                : `Bu verilerle tasarruf analizi yaz:\n${JSON.stringify(context)}`,
           },
         ],
         { json: true, temperature: 0.3, maxTokens: 700 },
@@ -122,7 +158,7 @@ export class InsightsService {
         provider: result.provider,
       };
     } catch {
-      return this.buildDeterministicInsights(context);
+      return this.buildDeterministicInsights(context, locale);
     }
   }
 
@@ -150,7 +186,7 @@ export class InsightsService {
     };
   }
 
-  async getSavingsInsights(userId: string): Promise<SavingsInsightsResponse> {
+  async getSavingsInsights(userId: string, locale: InsightLocale = 'tr'): Promise<SavingsInsightsResponse> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { timezone: true },
@@ -160,7 +196,7 @@ export class InsightsService {
 
     const existing = await prisma.savingsInsight.findUnique({
       where: {
-        userId_periodMonth: { userId, periodMonth },
+        userId_periodMonth_locale: { userId, periodMonth, locale },
       },
     });
 
@@ -169,7 +205,7 @@ export class InsightsService {
     }
 
     const context = await this.buildContext(userId);
-    const generated = await this.generateInsight(context);
+    const generated = await this.generateInsight(context, locale);
     const generatedAt = new Date();
 
     try {
@@ -177,6 +213,7 @@ export class InsightsService {
         data: {
           userId,
           periodMonth,
+          locale,
           summary: generated.summary,
           highlights: generated.highlights,
           source: generated.source,
@@ -199,7 +236,7 @@ export class InsightsService {
 
       const raced = await prisma.savingsInsight.findUnique({
         where: {
-          userId_periodMonth: { userId, periodMonth },
+          userId_periodMonth_locale: { userId, periodMonth, locale },
         },
       });
 

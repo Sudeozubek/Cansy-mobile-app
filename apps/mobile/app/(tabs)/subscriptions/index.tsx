@@ -21,7 +21,8 @@ import { trackSubscriptionDeleted } from '@/lib/analytics-events';
 import { showAppAlert } from '@/lib/app-alert';
 import { useDeleteSubscription, useSubscriptions } from '@/lib/hooks/use-subscriptions';
 import { typography } from '@/lib/theme';
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 type SubscriptionFilter = 'all' | 'active' | 'upcoming' | 'cancelled';
@@ -29,6 +30,7 @@ type SubscriptionFilter = 'all' | 'active' | 'upcoming' | 'cancelled';
 const FILTERS: SubscriptionFilter[] = ['all', 'active', 'upcoming', 'cancelled'];
 
 function filterLabel(filter: SubscriptionFilter): string {
+  const t = getT();
   switch (filter) {
     case 'all':
       return t.subscriptions.filterAll;
@@ -120,6 +122,7 @@ function SubscriptionSection({
 }
 
 export default function SubscriptionsScreen() {
+  const { t } = useTranslation();
   const { data, isPending, isError, refetch } = useSubscriptions();
   const deleteSubscription = useDeleteSubscription();
   const [filter, setFilter] = useState<SubscriptionFilter>('all');

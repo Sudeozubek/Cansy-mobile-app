@@ -1,4 +1,4 @@
-import { getCansyScoreLabel } from '@cansy/domain';
+import { formatScoreBandLabel, formatScoreReason } from '@/lib/score-i18n';
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { useScoreDetail } from '@/lib/hooks/use-score';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useTheme, useThemedStyles, type ThemeColors } from '@/lib/use-theme';
 
@@ -26,6 +26,7 @@ function bandColor(band: 'good' | 'review' | 'attention', palette: ThemeColors):
 }
 
 export default function ScoreScreen() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { data, isPending, isError, refetch } = useScoreDetail();
   const styles = useThemedStyles((c) => ({
@@ -134,11 +135,11 @@ export default function ScoreScreen() {
                               ]}
                             >
                               <Text style={[styles.badgeText, { color: bandColor(item.band, colors) }]}>
-                                {item.score} · {getCansyScoreLabel(item.band)}
+                                {item.score} · {formatScoreBandLabel(item.band)}
                               </Text>
                             </View>
                           </View>
-                          <Text style={styles.reason}>{item.reasons[0]}</Text>
+                          <Text style={styles.reason}>{formatScoreReason(item.reasons[0] ?? '')}</Text>
                         </GlassCard>
                       </Pressable>
                     ))}

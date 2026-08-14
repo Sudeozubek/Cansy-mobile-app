@@ -8,7 +8,7 @@ import { PrimaryButton } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { sanitizePersonNameInput } from '@cansy/validation';
 import { resolveAuthErrorMessage, validateAuthForm } from '@/lib/auth-errors';
-import { t } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
 import { useThemedStyles } from '@/lib/use-theme';
@@ -16,6 +16,7 @@ import { useThemedStyles } from '@/lib/use-theme';
 type AuthMode = 'login' | 'register';
 
 export default function AuthScreen() {
+  const { t } = useTranslation();
   const login = useAuthStore((s) => s.login);
   const register = useAuthStore((s) => s.register);
   const resetOnboarding = useAuthStore((s) => s.resetOnboarding);
