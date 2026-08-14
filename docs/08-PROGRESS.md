@@ -1,102 +1,120 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 14 Ağustos 2026
+> **Son güncelleme:** 14 Ağustos 2026 (akşam)
 
 ---
 
 ## Genel durum
 
-**Faz:** Phase 3 devam — push hatırlatmalar (UI + testler) tamamlandı  
+**Faz:** Phase 4 devam — import + AI extract; Phase 5 başlangıcı — tasarruf insights  
 **MVP hedefi:** [docs/01-PRODUCT.md](01-PRODUCT.md) · **Tasarım referansı:** `design/mockups/v4-*.png`
+
+**AI stratejisi (üç hat, kısmen uygulandı):**
+
+| Hat | Rol | Durum |
+|-----|-----|--------|
+| Import | AI extract → validate → kullanıcı onay → kayıt | Kısmen (pipeline + router) |
+| Para | Skor, tasarruf, grafik = %100 deterministik | Tamam |
+| Insights | Hesaplanmış rakamları AI Türkçe özetler | API + mobil UI + aylık cache |
 
 ---
 
-## Bu oturumda tamamlananlar
+## Bu oturumda tamamlananlar (14 Ağustos — akşam)
+
+### AI altyapısı — Gemini + router
+- **`packages/ai`:** `GeminiProvider`, zincir sırası **Gemini → OpenAI → NVIDIA**
+- **Görüntü/PDF görevleri:** `VISION_PROVIDER_CHAIN` — NVIDIA atlanır (multimodal değil)
+- **Model:** `gemini-3.1-flash-lite` (eski `gemini-2.0-flash` yeni hesaplarda 404 veriyordu)
+- **Timeout:** `fetchWithTimeout` — AI isteklerinde 30–45 sn üst sınır
+- **Env:** `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_API_BASE_URL` (`.env.example` güncel)
+- **Testler:** `packages/ai` router + vision zinciri testleri (20 test)
+
+### Import hattı (Phase 4)
+- **Domain:** `packages/domain/src/recurring-detection.ts` — Türkçe ekstre satırları, min 2 tekrar (36 test)
+- **API pipeline:** `extraction-pipeline.ts` — PDF metin varsa deterministik önce; düşük güven → AI merge; görüntü → vision router
+- **Import service:** pipeline entegrasyonu
+- **Mobil:** görüntü kalitesi 0.6, upload timeout 90 sn, daha anlaşılır hata mesajı
+- **Import review:** boş aday → “Manuel ekle” butonu
+
+### Tasarruf — yapay zeka analizi
+- **API:** `GET /ai/savings-insights` — `insights.service.ts` + `insights.routes.ts`
+- **Deterministik context:** dashboard rakamları → AI sadece Türkçe özet yazar; fallback deterministik
+- **Aylık kalıcılık:** `SavingsInsight` modeli — kullanıcı + `periodMonth` (`YYYY-MM`) başına **ayda 1 analiz**
+- **Domain:** `getInsightPeriodMonth`, `formatInsightPeriodLabel` (timezone: `Europe/Istanbul` varsayılan)
+- **Mobil:** `SavingsInsightsCard` — başlık **“Yapay zeka analizi”**, dipnot: dönem + oluşturulma tarihi + “ay boyunca geçerli”
+- **Mobil cache:** React Query 30 gün `staleTime` (sunucu kaynaklı aylık metin)
+- **Migration:** `20260814200000_savings_insights_monthly`
+- **Potansiyel tasarruf metni:** “İptal onayın bekleyen aboneliklerden tahmini tutar”
+
+### Navigasyon & UI
+- **Abonelik detayı:** `app/subscription/[id].tsx` (root stack) — ana sayfadan geri düğmesi düzgün çalışır
+- **Root stack:** varsayılan `animation: 'none'`; detay `slide_from_right`
+- **Cansy Score:** `CansyScoreArc` — ~220° yay, kalın stroke, thumb; `HomeCansyScoreCard` (176×176)
+- **Tab bar:** `marginHorizontal: 20`, yüksek zIndex; **+ sekmesi odaktayken diğer tab etiketleri kaybolma bug'ı** giderildi (`tabBarShowLabel: false` kaldırıldı)
+- **Root layout:** tema arka plan rengi (`contentStyle` + `GestureHandlerRootView`)
+
+### Bildirimler
+- **Yeni ekran:** `app/notifications.tsx` — push izni, hatırlatma ayarları, 14 günlük yenilemeler
+- **Ana sayfa çan:** `/(tabs)/settings` yerine `/notifications`
+
+### Görsel import performansı (kök neden + düzeltme)
+- **Sorun:** `gemini-2.0-flash` 404 → OpenAI vision (~60 sn) → NVIDIA (görüntü desteklemez)
+- **Çözüm:** geçerli model, vision-only zincir, timeout, küçük görüntü upload
+
+---
+
+## Önceki oturumlar (14 Ağustos — gündüz / 13 Ağustos)
 
 ### Phase 3 — Push hatırlatmalar
-- **Abonelik detayı:** `SubscriptionReminderCard` — toggle + gün seçici (1/3/7/14), açılınca push izni + token sync
-- **Paylaşılan bileşen:** `ReminderDayChips` — ayarlar + abonelik detayında ortak kullanım
-- **Hook:** `use-subscription-reminder.ts` — GET/PATCH `/subscriptions/:id/reminder`
-- **Testler:**
-  - `packages/validation/src/reminders.test.ts` (6 test)
-  - `apps/api/src/modules/reminders/reminder.service.test.ts` (4 test — schedule, push send)
-  - `apps/api/src/app.test.ts` — reminder route auth + validation (12 test toplam)
+- `SubscriptionReminderCard`, `ReminderDayChips`, `use-subscription-reminder.ts`
+- API + validation testleri
 
-### Phase 2 UI polish (önceki oturum)
-- **Abonelikler listesi:** L1 quiet satırlar (divider), urgency badge (≤7g amber / ≤3g danger), Cansy Score badge, aktif/iptal bölümleri, tek `GlassCard` konteyner
-- **Yenilemeler:** “Bu hafta özeti” kartı, timeline + tarih sütunu (`14 Ağu`), tek liste kartı
-- **Abonelik detay:** Hero logo (88px) + countdown badge + `CansyScoreRing` kartı + bilgi tablosu
-- **Domain:** `formatShortDate`, `filterRenewalsWithinDays`, `sumAmounts` + testler
-- **Bileşen:** `RenewalCountdownBadge` — tüm ekranlarda tutarlı countdown gösterimi
+### Phase 2 UI polish
+- Abonelikler listesi, yenilemeler timeline, detay hero + score
+- `SavingsSummaryCard`, `MonthlySpendChart`, `ProviderLogo` (faviconV2)
 
-### Önceki oturum (13 Ağustos)
-
-### İptal akışı
-- `CancellationSheet` → `Modal` yerine absolute overlay (Safari çakışması / donma)
-- Tarayıcı açılmadan önce `waitForUiSettle()` + `openExternalUrl` sadeleştirmesi
-- İptal sonrası dönüş ve onay sheet akışı stabil
-
-### Tasarruf motoru
-- Onaylanan tasarruf: yıllıklaştırma hatası giderildi → **tek fatura dönemi** tutarı
-- Migration: `20260813221000_fix_confirmed_savings_period`
-- Dashboard tasarruf toplamı `aggregate` ile tüm kayıtlardan
-
-### Provider katalog
-- Katalog: çoklu plan, Türkiye TRY fiyatları (`apps/api/prisma/catalog.ts`)
-- Seed: progress log + env yükleme (~1 dk Supabase seed)
-- **Kataloga öner:** `ProviderCatalogSuggestion` modeli, `POST /providers/suggestions`, detay ekranında buton (manuel/PDF/görsel abonelikler)
-- Migration: `20260813224500_catalog_suggestions`
-
-### Ekleme akışı UX
-- Plan seçici: başlangıç + yenileme tarihi, scroll, kalem ikonları, ipucu metni
-- Sağlayıcı listesi: scroll düzeltmesi, kalem ikonu
-
-### Anasayfa (dashboard) — mockup v4-01
-- **Bu hafta:** tek `GlassCard`, timeline, logo tile, yenileme metni, tutar, chevron
-- **Tasarruf satırı:** birleşik kart, yeşil gradient, tik, dikey ayırıcı, yeşil/siyah metin (`SavingsSummaryCard`)
-- **Aylık harcama grafiği:** son 6 ay gerçek veri (`computeMonthlySpendHistory`), indigo area chart (`MonthlySpendChart`)
-- `periodChange` artık geçen aya göre hesaplanıyor
-
-### Logolar (`ProviderLogo`)
-- Tek bileşen: tüm ekranlarda aynı kaynak (`packages/config/src/provider-brands.ts`)
-- İki mod: `fill` (tam kare app ikonu) · `mark` (Netflix/Spotify gibi işaret + zemin)
-- Clearbit kaldırıldı → Google **faviconV2** (256px) + Exxen için doğrudan `favicon.ico`
-- Sorunlu markalar için `cover` ile kenar boşluğu giderildi (ChatGPT, Disney+, Canva, iCloud+, Exxen)
-
-### API / tipler
-- `RenewalItem`: `providerSlug`, `providerLogoUrl`
-- `DashboardResponse`: `monthlySpendHistory`
-- `ScoreSubscriptionItem`: `providerSlug`
+### İptal / tasarruf / katalog (13 Ağustos)
+- İptal sheet overlay, onaylanan tasarruf tek dönem tutarı
+- Katalog çoklu plan, `ProviderCatalogSuggestion`
 
 ---
 
 ## Kısmen tamam / doğrulama gereken
 
-- **Logo görünümü:** Simülatörde tüm katalog markalarında görsel QA
-- **DB:** Migration deploy + seed doğrulama (gerekirse):
+- **Migration deploy:** `SavingsInsight` tablosu için:
   ```bash
   npm run db:migrate:deploy -w @cansy/api
-  npm run db:seed
   ```
-- **Katalog önerileri:** API `pending` kaydediyor; admin onayı Phase 6
+  Ardından `dev:api` yeniden başlat.
+- **Görsel import:** Gemini key + API restart sonrası ~10–20 sn hedef; canlı QA
+- **Potansiyel tasarruf:** `projected_cancel` `SavingsEvent` kaydı henüz üretilmiyor → kart çoğu kullanıcıda ₺0
+- **Insights yenileme:** Ayda 1 otomatik; material change / manuel yenile henüz yok (strateji konuşuldu, ertelendi)
+- **Logo görünümü:** Simülatörde tüm katalog markalarında görsel QA
+- **Mobil typecheck:** `(tabs)/_layout.tsx` `sceneContainerStyle`, `use-hide-tab-bar.ts` navigation tipleri (önceden var)
 
 ---
 
 ## Sonraki oturum için önerilen işler
 
-### Öncelik 1 — Phase 3 / MVP çekirdek
-- [x] Push hatırlatmalar — ayarlar UI (vardı) + abonelik detay toggle + API/service testleri
+### Öncelik 1 — Phase 4 import polish
+- [ ] Import review: alan düzenleme (tutar, tarih, döngü)
+- [ ] Görsel/PDF import uçtan uca QA (gerçek ekran görüntüsü + fatura)
+- [ ] `projected_cancel` tasarruf kaydı — iptal akışına bağla (potansiyel kart anlamlı olsun)
+
+### Öncelik 2 — Phase 5 başlangıcı
+- [x] Tasarruf sayfası AI özeti (aylık kalıcı)
+- [ ] Insights: iptal onayı sonrası material-change yenileme (opsiyonel, rate limit)
+- [ ] i18n / dark mode polish
+
+### Öncelik 3 — MVP çekirdek
 - [ ] İptal router sonrası tasarruf onayı UX polish
 - [ ] Keşfet / profil sekmeleri (MVP kapsamına göre)
 
-### Öncelik 2 — Phase 4
-- [ ] PDF/görsel import → AI extract → **kullanıcı onay** → kayıt akışı polish
-- [ ] Import review ekranı
-
 ### Bilinçli olarak ertelenen
-- Web admin (`apps/admin`) — Phase 6, MVP bitmeden başlama
+- Web admin (`apps/admin`) — Phase 6; admin LLM seçici
 - Banka/e-posta OAuth — ürün prensibi gereği yok
+- MCP sunucusu — şimdilik gerek yok
 
 ---
 
@@ -104,35 +122,42 @@
 
 | Alan | Dosya |
 |------|--------|
-| Abonelik hatırlatma kartı | `apps/mobile/components/SubscriptionReminderCard.tsx` |
-| Hatırlatma gün seçici | `apps/mobile/components/ReminderDayChips.tsx` |
-| Hatırlatma hook | `apps/mobile/lib/hooks/use-subscription-reminder.ts` |
-| Reminder service test | `apps/api/src/modules/reminders/reminder.service.test.ts` |
-| Countdown badge | `apps/mobile/components/RenewalCountdownBadge.tsx` |
-| Tarih / hafta hesabı | `packages/domain/src/dates.ts` |
-| Abonelik satırı | `apps/mobile/components/SubscriptionCard.tsx` |
-| Abonelikler listesi | `apps/mobile/app/(tabs)/subscriptions/index.tsx` |
-| Yenilemeler | `apps/mobile/app/renewals.tsx` |
-| Abonelik detay | `apps/mobile/app/(tabs)/subscriptions/[id].tsx` |
-| Marka logoları (tek kaynak) | `packages/config/src/provider-brands.ts` |
-| Logo bileşeni | `apps/mobile/components/ProviderLogo.tsx` |
-| Anasayfa | `apps/mobile/app/(tabs)/home.tsx` |
-| Tasarruf kartı | `apps/mobile/components/SavingsSummaryCard.tsx` |
-| Harcama grafiği | `apps/mobile/components/MonthlySpendChart.tsx` |
-| Aylık harcama hesabı | `packages/domain/src/spending-history.ts` |
+| AI router | `packages/ai/src/router.ts`, `packages/ai/src/types.ts` |
+| Gemini provider | `packages/ai/src/providers/gemini.ts` |
+| Import pipeline | `apps/api/src/modules/import/extraction-pipeline.ts` |
+| Tekrarlayan tespit | `packages/domain/src/recurring-detection.ts` |
+| Savings insights API | `apps/api/src/modules/ai/insights.service.ts` |
+| Insights migration | `apps/api/prisma/migrations/20260814200000_savings_insights_monthly/` |
+| Aylık dönem hesabı | `packages/domain/src/dates.ts` (`getInsightPeriodMonth`) |
+| Tasarruf insights UI | `apps/mobile/components/SavingsInsightsCard.tsx` |
+| Tasarruf sekmesi | `apps/mobile/app/(tabs)/savings.tsx` |
+| Bildirimler | `apps/mobile/app/notifications.tsx` |
+| Abonelik detay (root) | `apps/mobile/app/subscription/[id].tsx` |
+| Cansy Score yay | `apps/mobile/components/CansyScoreArc.tsx` |
+| Ana sayfa score kartı | `apps/mobile/components/HomeCansyScoreCard.tsx` |
+| Tab bar layout | `apps/mobile/app/(tabs)/_layout.tsx` |
+| Root layout | `apps/mobile/app/_layout.tsx` |
+| Import mobil client | `apps/mobile/lib/import-client.ts` |
+| Env şablonu | `.env.example` |
+| Abonelik hatırlatma | `apps/mobile/components/SubscriptionReminderCard.tsx` |
+| Marka logoları | `packages/config/src/provider-brands.ts` |
 | Dashboard API | `apps/api/src/modules/dashboard/dashboard.service.ts` |
-| Katalog seed | `apps/api/prisma/catalog.ts` |
-| İptal sheet | `apps/mobile/components/CancellationSheet.tsx` |
 
 ---
 
 ## Çalıştırma (hatırlatma)
 
 ```bash
-npm run db:migrate:deploy -w @cansy/api   # migration varsa
+npm run db:migrate:deploy -w @cansy/api   # SavingsInsight migration
 npm run db:seed                            # katalog + fiyatlar
 npm run dev:api
 npm run dev:mobile:clear                   # localhost + cache temiz
+```
+
+**AI için `.env`:**
+```bash
+GEMINI_API_KEY=...
+GEMINI_MODEL=gemini-3.1-flash-lite
 ```
 
 ---
@@ -140,4 +165,6 @@ npm run dev:mobile:clear                   # localhost + cache temiz
 ## Notlar
 
 - Tasarım: v4 indigo soft-glass — `design/theme.ts` token'ları, renk hardcode etme.
-- Grafik ve tasarruf rakamları **deterministik kod**; AI sadece extract için (Phase 4).
+- **Para / skor / tasarruf toplamları = deterministik kod + test.** AI sadece extract ve insights metni.
+- **Onaylanan vs potansiyel tasarruf** asla karıştırılmamalı (`docs/06-DO-NOT.md`).
+- Insights: ay boyunca aynı metin; yeni ayda otomatik yeni analiz. Model adı UI'da gösterilmez.
