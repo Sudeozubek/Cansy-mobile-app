@@ -76,7 +76,17 @@ export default function RootLayout() {
             <NativeAppearanceSync />
             <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
             <AnalyticsNavigationListener />
-            <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+            <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="subscription/[id]"
+                options={{ animation: 'slide_from_right' }}
+              />
+              <Stack.Screen name="renewals" options={{ animation: 'none' }} />
+              <Stack.Screen name="score" options={{ animation: 'none' }} />
+              <Stack.Screen name="auth" options={{ animation: 'fade' }} />
+              <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+            </Stack>
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

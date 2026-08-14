@@ -14,27 +14,47 @@ export function openSubscriptionDetail(
   origin: SubscriptionDetailOrigin = 'subscriptions',
 ): void {
   router.push({
-    pathname: '/(tabs)/subscriptions/[id]',
+    pathname: '/subscription/[id]',
     params: { id, origin },
   });
 }
 
-export function leaveSubscriptionDetail(origin?: string): void {
-  switch (origin) {
+export function normalizeNavigationOrigin(
+  origin?: string | string[],
+): SubscriptionDetailOrigin | undefined {
+  const value = Array.isArray(origin) ? origin[0] : origin;
+  if (
+    value === 'home' ||
+    value === 'renewals' ||
+    value === 'score' ||
+    value === 'notification' ||
+    value === 'subscriptions'
+  ) {
+    return value;
+  }
+  return undefined;
+}
+
+export function leaveSubscriptionDetail(origin?: string | string[]): void {
+  if (router.canGoBack()) {
+    router.back();
+    return;
+  }
+
+  const resolved = normalizeNavigationOrigin(origin);
+  switch (resolved) {
     case 'home':
-      router.navigate('/(tabs)/home');
+    case 'notification':
+      router.replace('/(tabs)/home');
       return;
     case 'renewals':
-      router.navigate('/renewals');
+      router.replace('/renewals');
       return;
     case 'score':
-      router.navigate('/score');
-      return;
-    case 'notification':
-      router.navigate('/(tabs)/home');
+      router.replace('/score');
       return;
     default:
-      router.navigate('/(tabs)/subscriptions');
+      router.replace('/(tabs)/subscriptions');
   }
 }
 

@@ -8,7 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import type { BillingCycle, CancellationDestinationResponse } from '@cansy/shared-types';
 import { BILLING_CYCLES } from '@cansy/shared-types';
@@ -51,18 +51,22 @@ import {
   useUpdateSubscription,
 } from '@/lib/hooks/use-subscriptions';
 import { ApiClientError } from '@/lib/api-client';
-import { leaveSubscriptionDetail } from '@/lib/navigation';
+import { leaveSubscriptionDetail, normalizeNavigationOrigin } from '@/lib/navigation';
 import { openExternalUrl } from '@/lib/open-external-url';
 import { waitForUiSettle } from '@/lib/wait-for-ui-settle';
 import { t } from '@/lib/i18n';
 import { typography } from '@/lib/theme';
-import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
+import { useTheme, useThemedStyles } from '@/lib/use-theme';
 
 type EditField = 'amount' | 'renewal' | 'cycle';
 
 export default function SubscriptionDetailScreen() {
-  const { id, origin } = useLocalSearchParams<{ id: string; origin?: string }>();
+  const { id, origin: originParam } = useLocalSearchParams<{
+    id: string;
+    origin?: string | string[];
+  }>();
   const subscriptionId = id ?? '';
+  const origin = normalizeNavigationOrigin(originParam);
   const { data, isPending, isError, refetch } = useSubscription(subscriptionId);
   const deleteSubscription = useDeleteSubscription();
   const updateSubscription = useUpdateSubscription(subscriptionId);
@@ -80,7 +84,8 @@ export default function SubscriptionDetailScreen() {
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const [suggestConfirmVisible, setSuggestConfirmVisible] = useState(false);
   const { colors } = useTheme();
-  const bottomInset = useBottomTabInset();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 16);
   const styles = useThemedStyles((c) => ({
     root: { flex: 1 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
