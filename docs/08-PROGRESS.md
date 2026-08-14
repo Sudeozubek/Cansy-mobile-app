@@ -1,7 +1,7 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 14 Ağustos 2026 (gece — Expo bağlandı, EAS build ertelendi)
+> **Son güncelleme:** 14 Ağustos 2026 (gece — i18n locale, insights locale, timeline UX)
 
 ---
 
@@ -18,7 +18,54 @@
 |-----|-----|--------|
 | Import | AI extract → validate → kullanıcı onay → kayıt | Tamam (canlı QA bekliyor) |
 | Para | Skor, tasarruf, grafik = %100 deterministik | Tamam |
-| Insights | Hesaplanmış rakamları AI Türkçe özetler | API + mobil UI + aylık cache |
+| Insights | Hesaplanmış rakamları AI özetler (TR/EN locale) | API + mobil UI + aylık cache |
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, i18n + UX polish)
+
+### i18n — locale switcher (tam akış)
+- **`store/locale-store.ts`:** `tr` / `en` SecureStore persist
+- **`lib/i18n/use-translation.ts`:** `{ t, locale, setLocale }` hook
+- **`lib/i18n/locale.ts`:** `getLocale()`, `getT()` — format/alert gibi hook dışı kullanım
+- **Tüm mobil ekranlar** statik `t` → `useTranslation()` geçişi (~33 ekran/bileşen)
+- **`LanguageChips`:** etiketler **TR** / **EN** (tam dil adı değil)
+- **Onboarding:** slaytlar → dil seçimi → auth (locale kaydedilir)
+- **Ayarlar:** dil + tema bölümleri
+- **`ScreenHeader`:** `t.common.back` (hardcoded “Geri” kaldırıldı)
+- **`format.ts`**, **`app-alert.ts`:** `getT()` / `getLocale()` ile locale-aware format
+
+### Cansy Score i18n
+- **Domain:** `getCansyScoreReasons()` artık **reason code** döner (Türkçe string değil)
+- **`lib/score-i18n.ts`:** `formatScoreBandLabel()`, `formatScoreReason()`
+- **`tr.ts` / `en.ts`:** `score.bands`, `score.reasons`, `subscriptions.renewal*` string’leri
+- **Güncellenen:** `score.tsx`, `CansyScoreRing`, `CansyScoreArc`
+
+### AI savings insights — locale
+- **API:** `GET /ai/savings-insights?locale=tr|en`
+- **`insights-locale.ts`:** locale’e göre system prompt + deterministik fallback metinleri
+- **DB:** `SavingsInsight.locale` kolonu; unique `(userId, periodMonth, locale)`
+- **Migration:** `20260814233000_savings_insights_locale`
+- **Mobil:** `use-savings-insights.ts` locale’i query + React Query key’e ekler
+- **`SavingsInsightsCard`:** locale-aware dönem/tarih formatı
+- **Testler:** `insights.service.test.ts` (TR + EN deterministik)
+
+### Abonelik ekleme UX
+- Başarı **Alert** modalı kaldırıldı (manuel, katalog/plan, import onay)
+- **`navigateAfterSubscriptionsCreated()`:** tek abonelik → detay; çoklu → liste
+- **`lib/navigation.ts`**
+
+### Abonelik detay
+- **`heroGlow`** şeffaf katman kaldırıldı (`subscription/[id].tsx`)
+
+### Ana sayfa — “Bu hafta” timeline (v4 mockup)
+- **`RenewalTimelineRow`:** sürekli dikey çizgi + nokta; ayırıcı yalnızca içerik sütununda
+- Noktalar 44px logo dikey ortasıyla hizalı; üst/alt satır noktaları birleşir
+- **Kapsam:** `home.tsx` + `renewals.tsx` (aynı bileşen)
+
+### Bilinen / doğrulama
+- **Supabase P1001:** ara sıra `Can't reach database server` (dil değişikliğiyle ilgili değil); proje pause / pooler ağı kontrol et
+- **Migration deploy bekliyor:** `20260814233000_savings_insights_locale` (+ önceki `20260814200000` deploy edilmediyse)
 
 ---
 
@@ -88,6 +135,10 @@
 - [ ] **EAS build** — Apple Developer aktif olunca (ertelendi)
 - [ ] `cansy.app/privacy` → API `/privacy` redirect (veya statik CDN)
 - [x] i18n locale switcher (onboarding + ayarlar, SecureStore persist)
+- [x] i18n: tüm ekranlar `useTranslation()` + Cansy Score reason/band çevirileri
+- [x] Insights locale (API `?locale=` + migration + mobil query)
+- [x] Abonelik ekleme: başarı modalı yok, akıllı yönlendirme
+- [x] Ana sayfa “Bu hafta” timeline (mockup uyumlu birleşik çizgi)
 - [ ] Dark mode QA — ana ekranlar simulator/cihazda test
 - [x] Store altyapısı: `eas.json`, gizlilik/destek linkleri, iOS/Android izin metinleri
 - [x] `en.ts` tam çeviri (store prep)
@@ -258,11 +309,13 @@
 
 ## Kısmen tamam / doğrulama gereken
 
-- **Migration deploy:** `SavingsInsight` tablosu için:
+- **Migration deploy:** `SavingsInsight` + locale kolonu için:
   ```bash
   npm run db:migrate:deploy -w @cansy/api
   ```
+  Bekleyen: `20260814200000_savings_insights_monthly`, `20260814233000_savings_insights_locale`  
   Ardından `dev:api` yeniden başlat.
+- **Supabase bağlantısı:** P1001 pooler timeout — dashboard 500; login bazen geçer; proje pause / ağ / `.env` `DATABASE_URL` kontrol
 - **Görsel import:** Gemini key + API restart sonrası ~10–20 sn hedef; canlı QA (Phase 4 kapanış maddesi)
 - **İptal Safari:** In-app Safari tercih; tam Safari fallback’inde surface recovery — cihazda doğrula
 - **Potansiyel tasarruf:** `projected_cancel` iptal açılışında oluşuyor; onay/ret ile temizleniyor
@@ -278,11 +331,14 @@
 ### Öncelik 1 — Phase 5 çekirdek (EAS build hariç)
 - [x] Dark mode tutarlılık geçişi (auth, onboarding, add akışı, token'lar)
 - [x] i18n: placeholder'lar + `en.ts` tam çeviri
+- [x] i18n locale switcher + tüm ekranlar + Score/insights locale
 - [x] Analytics instrumentation (huni + hata + auth/onboarding/push)
 - [x] Store altyapısı: EAS config, gizlilik/destek, izin metinleri, Expo projectId
 - [x] Store asset QA: icon, splash, adaptive, notification icon
+- [x] Ana sayfa timeline UX (mockup v4-01)
 - [ ] Dark mode QA (simulator)
 - [ ] EAS preview build — **Apple Developer sonrası** (ertelendi)
+- [ ] DB migration deploy (insights locale) — Supabase erişimi gerekli
 
 ### Öncelik 2 — Phase 4 kapanış (sıradaki iş)
 - [ ] Görsel/PDF import uçtan uca QA (gerçek ekran görüntüsü + fatura)
@@ -320,7 +376,14 @@
 | Import pipeline | `apps/api/src/modules/import/extraction-pipeline.ts` |
 | Tekrarlayan tespit | `packages/domain/src/recurring-detection.ts` |
 | Savings insights API | `apps/api/src/modules/ai/insights.service.ts` |
-| Insights migration | `apps/api/prisma/migrations/20260814200000_savings_insights_monthly/` |
+| Insights locale | `apps/api/src/modules/ai/insights-locale.ts` |
+| Insights migration | `apps/api/prisma/migrations/20260814200000_savings_insights_monthly/`, `20260814233000_savings_insights_locale/` |
+| Locale store | `apps/mobile/store/locale-store.ts` |
+| useTranslation | `apps/mobile/lib/i18n/use-translation.ts` |
+| Language chips | `apps/mobile/components/LanguageChips.tsx` |
+| Score i18n | `apps/mobile/lib/score-i18n.ts` |
+| Timeline satırı | `apps/mobile/components/RenewalTimelineRow.tsx` |
+| Ekleme sonrası nav | `apps/mobile/lib/navigation.ts` |
 | Aylık dönem hesabı | `packages/domain/src/dates.ts` (`getInsightPeriodMonth`) |
 | Tasarruf insights UI | `apps/mobile/components/SavingsInsightsCard.tsx` |
 | Tasarruf sekmesi | `apps/mobile/app/(tabs)/savings.tsx` |
@@ -355,7 +418,7 @@
 ## Çalıştırma (hatırlatma)
 
 ```bash
-npm run db:migrate:deploy -w @cansy/api   # SavingsInsight migration
+npm run db:migrate:deploy -w @cansy/api   # SavingsInsight + locale migration
 npm run db:seed                            # katalog + fiyatlar
 npm run dev:api
 npm run dev:mobile:clear                   # localhost + cache temiz
