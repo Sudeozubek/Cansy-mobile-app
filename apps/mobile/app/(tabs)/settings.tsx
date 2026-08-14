@@ -158,7 +158,7 @@ export default function SettingsScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenTitle subtitle={user?.email}>{t.tabs.settings}</ScreenTitle>
 
         <GlassCard style={styles.profileCard}>

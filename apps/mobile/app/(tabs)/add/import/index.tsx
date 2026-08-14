@@ -12,11 +12,13 @@ import { ApiClientError } from '@/lib/api-client';
 import { useUploadImageImport, useUploadPdfImport } from '@/lib/hooks/use-import';
 import { t } from '@/lib/i18n';
 import { colors, typography } from '@/lib/theme';
+import { useBottomTabInset } from '@/lib/use-theme';
 
 export default function ImportCenterScreen() {
   const uploadPdf = useUploadPdfImport();
   const uploadImage = useUploadImageImport();
   const [busy, setBusy] = useState(false);
+  const bottomInset = useBottomTabInset();
 
   const handleError = (error: unknown) => {
     if (__DEV__) {
@@ -94,7 +96,7 @@ export default function ImportCenterScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenHeader onBack={() => router.push('/(tabs)/add')} />
         <ScreenTitle subtitle={t.import.subtitle}>{t.import.title}</ScreenTitle>
 
@@ -134,7 +136,7 @@ export default function ImportCenterScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
+  safe: { flex: 1, padding: 20 },
   banner: {
     marginBottom: 20,
     backgroundColor: colors.light.warningSoft,

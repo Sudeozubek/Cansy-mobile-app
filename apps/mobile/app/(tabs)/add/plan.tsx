@@ -28,11 +28,13 @@ import { useProvider } from '@/lib/hooks/use-providers';
 import { useCreateSubscription } from '@/lib/hooks/use-subscriptions';
 import { colors, radius, typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+import { useBottomTabInset } from '@/lib/use-theme';
 
 export default function PlanPickerScreen() {
   const { providerId } = useLocalSearchParams<{ providerId: string }>();
   const { data: provider, isLoading } = useProvider(providerId ?? '');
   const createSubscription = useCreateSubscription();
+  const bottomInset = useBottomTabInset();
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [startDate, setStartDate] = useState(() => toIsoDate(new Date()));
   const [renewalDate, setRenewalDate] = useState(() =>
@@ -96,7 +98,7 @@ export default function PlanPickerScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenHeader />
         <KeyboardAvoidingView
           style={styles.flex}
@@ -214,7 +216,7 @@ function billingCycleLabel(cycle: PlanPublic['billingCycle']): string {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  safe: { flex: 1, paddingHorizontal: 20, paddingBottom: 120 },
+  safe: { flex: 1, paddingHorizontal: 20 },
   flex: { flex: 1 },
   scroll: { paddingBottom: 32 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },

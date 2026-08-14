@@ -15,9 +15,11 @@ import { addBillingCycle, toIsoDate } from '@/lib/dates';
 import { useCreateSubscription } from '@/lib/hooks/use-subscriptions';
 import { colors, radius, typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+import { useBottomTabInset } from '@/lib/use-theme';
 
 export default function ManualAddScreen() {
   const createSubscription = useCreateSubscription();
+  const bottomInset = useBottomTabInset();
   const [customName, setCustomName] = useState('');
   const [amount, setAmount] = useState('');
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
@@ -62,7 +64,7 @@ export default function ManualAddScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenHeader />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <ScreenTitle subtitle={t.add.manualHint}>{t.add.manualTitle}</ScreenTitle>
@@ -128,7 +130,7 @@ export default function ManualAddScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 20, paddingBottom: 120 },
+  content: { padding: 20 },
   fieldLabel: {
     fontSize: typography.caption.fontSize,
     color: colors.light.inkSecondary,

@@ -19,14 +19,16 @@ import { ScreenTitle } from '@/components/ui/Typography';
 import { useProviders } from '@/lib/hooks/use-providers';
 import { colors, radius, typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+import { useBottomTabInset } from '@/lib/use-theme';
 
 export default function ProviderPickerScreen() {
   const [search, setSearch] = useState('');
   const { data, isLoading } = useProviders(search);
+  const bottomInset = useBottomTabInset();
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenHeader />
         <ScreenTitle subtitle={t.add.catalogHint}>{t.add.catalog}</ScreenTitle>
 
@@ -86,7 +88,7 @@ export default function ProviderPickerScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, paddingHorizontal: 20, paddingBottom: 120 },
+  safe: { flex: 1, paddingHorizontal: 20 },
   search: {
     backgroundColor: colors.light.surfaceSolid,
     borderWidth: 1,

@@ -6,11 +6,14 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { colors, typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
+import { useBottomTabInset } from '@/lib/use-theme';
 
 export default function AddScreen() {
+  const bottomInset = useBottomTabInset();
+
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenTitle>{t.add.title}</ScreenTitle>
 
         <Pressable onPress={() => router.push('/(tabs)/add/provider')}>
@@ -39,7 +42,7 @@ export default function AddScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
+  safe: { flex: 1, padding: 20 },
   option: { marginBottom: 12 },
   optionTitle: {
     fontSize: typography.body.fontSize,

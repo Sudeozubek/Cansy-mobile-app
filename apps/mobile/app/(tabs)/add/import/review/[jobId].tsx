@@ -21,12 +21,14 @@ import { useConfirmImport, useImportJob } from '@/lib/hooks/use-import';
 import { ApiClientError } from '@/lib/api-client';
 import { t } from '@/lib/i18n';
 import { colors, typography } from '@/lib/theme';
+import { useBottomTabInset } from '@/lib/use-theme';
 
 export default function ImportReviewScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const { data, isLoading } = useImportJob(jobId ?? '');
   const confirmImport = useConfirmImport();
   const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const bottomInset = useBottomTabInset();
 
   const selectedIds = useMemo(() => {
     if (!data) return [];
@@ -61,7 +63,7 @@ export default function ImportReviewScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenHeader onBack={() => router.push('/(tabs)/add/import')} />
         <ScreenTitle subtitle={t.import.reviewSubtitle}>{t.import.reviewTitle}</ScreenTitle>
 
@@ -126,7 +128,7 @@ export default function ImportReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20, paddingBottom: 120 },
+  safe: { flex: 1, padding: 20 },
   banner: { marginBottom: 16 },
   bannerText: {
     fontSize: typography.caption.fontSize,

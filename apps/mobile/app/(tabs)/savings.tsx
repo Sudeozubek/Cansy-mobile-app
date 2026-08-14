@@ -36,7 +36,7 @@ export default function SavingsScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenTitle>{t.tabs.savings}</ScreenTitle>
 
         <QueryStateView

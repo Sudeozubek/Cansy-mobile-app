@@ -24,8 +24,6 @@ export default function RenewalsScreen() {
     content: { padding: 20, paddingBottom: 40 },
     weekSummaryCard: {
       marginBottom: 20,
-      paddingVertical: 16,
-      paddingHorizontal: 18,
     },
     weekEyebrow: {
       fontSize: typography.label.fontSize,
@@ -51,7 +49,6 @@ export default function RenewalsScreen() {
       marginBottom: 16,
     },
     empty: { color: c.inkSecondary, marginTop: 8 },
-    listCard: { paddingVertical: 4, paddingHorizontal: 8 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -127,7 +124,7 @@ export default function RenewalsScreen() {
               return (
                 <>
                   {thisWeekItems.length > 0 ? (
-                    <GlassCard style={styles.weekSummaryCard}>
+                    <GlassCard contentPadding={18} style={styles.weekSummaryCard}>
                       <Text style={styles.weekEyebrow}>{t.renewals.weekSummaryEyebrow}</Text>
                       <Text style={styles.weekAmount}>{formatMoney(thisWeekTotal)}</Text>
                       <Text style={styles.weekHint}>
@@ -146,7 +143,7 @@ export default function RenewalsScreen() {
                     )}
                   </Text>
 
-                  <GlassCard style={styles.listCard}>
+                  <GlassCard contentPadding={8}>
                     {renewals.items.map((item, index) => {
                       const isLast = index === renewals.items.length - 1;
                       return (

@@ -26,6 +26,7 @@ export function SavingsSummaryCard({
     row: {
       flexDirection: 'row',
       minHeight: 96,
+      overflow: 'hidden',
     },
     gradientLayer: {
       position: 'absolute',

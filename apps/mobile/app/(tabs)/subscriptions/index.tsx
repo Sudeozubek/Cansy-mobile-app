@@ -74,7 +74,7 @@ function SubscriptionSection({
       marginBottom: 10,
       marginTop: 4,
     },
-    listCard: { paddingHorizontal: 12, marginBottom: 20 },
+    listCard: { marginBottom: 20 },
   }));
 
   if (items.length === 0) return null;
@@ -82,7 +82,7 @@ function SubscriptionSection({
   return (
     <>
       <Text style={styles.sectionLabel}>{label}</Text>
-      <GlassCard style={styles.listCard}>
+      <GlassCard contentPadding={12} style={styles.listCard}>
         {items.map((item, index) => (
           <SubscriptionCard
             key={item.id}
@@ -134,7 +134,7 @@ export default function SubscriptionsScreen() {
     filterChipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
     filterText: { fontSize: typography.caption.fontSize, fontWeight: '500', color: c.inkNavy },
     filterTextSelected: { color: '#FFFFFF' },
-    scroll: { paddingBottom: 24 },
+    scroll: { flexGrow: 1 },
     placeholder: { color: c.ink, fontWeight: '500' },
     hint: { color: c.inkSecondary, marginTop: 8 },
   }));
@@ -164,7 +164,7 @@ export default function SubscriptionsScreen() {
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScreenTitle>{t.tabs.subscriptions}</ScreenTitle>
 
         <View style={styles.filterRow}>

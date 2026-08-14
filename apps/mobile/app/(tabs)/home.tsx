@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CansyScoreRing } from '@/components/CansyScoreRing';
+import { HomeCansyScoreCard } from '@/components/HomeCansyScoreCard';
 import { MonthlySpendChart } from '@/components/MonthlySpendChart';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { QueryStateView } from '@/components/QueryStateView';
@@ -55,7 +55,7 @@ export default function HomeScreen() {
       color: c.inkSecondary,
       marginBottom: 20,
     },
-    heroRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+    heroRow: { flexDirection: 'row', gap: 12, marginBottom: 16, alignItems: 'stretch' },
     heroLeft: { flex: 1, justifyContent: 'center' },
     heroAmount: {
       fontSize: typography.display.fontSize,
@@ -72,8 +72,6 @@ export default function HomeScreen() {
       color: c.indigo,
       fontWeight: '500',
     },
-    scoreCard: { width: 132, alignItems: 'center', paddingVertical: 12 },
-    scoreTitle: { fontSize: typography.caption.fontSize, color: c.inkSecondary, marginBottom: 4 },
     attentionBanner: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -88,7 +86,7 @@ export default function HomeScreen() {
       color: c.inkNavy,
       fontWeight: '500',
     },
-    sectionHeader: { marginBottom: 12 },
+    cardSectionHeader: { marginBottom: 14 },
     sectionHeaderTop: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -103,8 +101,7 @@ export default function HomeScreen() {
       color: c.inkTertiary,
     },
     sectionTitle: { fontSize: typography.h2.fontSize, fontWeight: '600', color: c.inkNavy },
-    empty: { color: c.inkSecondary, marginBottom: 16 },
-    upcomingListCard: { paddingVertical: 4, paddingHorizontal: 8 },
+    empty: { color: c.inkSecondary },
     upcomingRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -135,14 +132,14 @@ export default function HomeScreen() {
       color: c.inkNavy,
     },
     savingsSection: { marginTop: 20 },
-    chartSection: { marginTop: 24 },
+    chartSection: { marginTop: 20 },
   }));
 
   return (
     <AtmosphereBackground>
-      <SafeAreaView style={styles.safe} edges={['top']}>
+      <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}
+          contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
@@ -183,12 +180,13 @@ export default function HomeScreen() {
                     </Text>
                   ) : null}
                 </View>
-                <Pressable onPress={() => router.push('/score')}>
-                  <GlassCard style={styles.scoreCard}>
-                    <Text style={styles.scoreTitle}>{t.home.scoreTitle}</Text>
-                    <CansyScoreRing score={dashboard.cansScore} band={dashboard.cansScoreBand} />
-                  </GlassCard>
-                </Pressable>
+                <HomeCansyScoreCard
+                  score={dashboard.cansScore}
+                  band={dashboard.cansScoreBand}
+                  title={t.home.scoreTitle}
+                  onPress={() => router.push('/score')}
+                  onInfoPress={() => router.push('/score')}
+                />
               </View>
 
               {dashboard.attentionCount > 0 ? (
@@ -202,28 +200,28 @@ export default function HomeScreen() {
                 </Pressable>
               ) : null}
 
-              <View style={styles.sectionHeader}>
-                <View style={styles.sectionHeaderTop}>
-                  <Text style={styles.sectionEyebrow}>{t.home.upcomingEyebrow}</Text>
-                  {dashboard.upcomingThisWeek.items.length > 0 ? (
-                    <Pressable onPress={() => router.push('/renewals')}>
-                      <Text style={styles.viewAll}>{t.home.viewAllRenewals}</Text>
-                    </Pressable>
-                  ) : null}
+              <GlassCard contentPadding={16}>
+                <View style={styles.cardSectionHeader}>
+                  <View style={styles.sectionHeaderTop}>
+                    <Text style={styles.sectionEyebrow}>{t.home.upcomingEyebrow}</Text>
+                    {dashboard.upcomingThisWeek.items.length > 0 ? (
+                      <Pressable onPress={() => router.push('/renewals')}>
+                        <Text style={styles.viewAll}>{t.home.viewAllRenewals}</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <Text style={styles.sectionTitle}>
+                    {t.home.upcomingSummary.replace(
+                      '{amount}',
+                      formatMoney(dashboard.upcomingThisWeek.total),
+                    )}
+                  </Text>
                 </View>
-                <Text style={styles.sectionTitle}>
-                  {t.home.upcomingSummary.replace(
-                    '{amount}',
-                    formatMoney(dashboard.upcomingThisWeek.total),
-                  )}
-                </Text>
-              </View>
 
-              {dashboard.upcomingThisWeek.items.length === 0 ? (
-                <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
-              ) : (
-                <GlassCard style={styles.upcomingListCard}>
-                  {dashboard.upcomingThisWeek.items.map((item, index) => {
+                {dashboard.upcomingThisWeek.items.length === 0 ? (
+                  <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
+                ) : (
+                  dashboard.upcomingThisWeek.items.map((item, index) => {
                     const isLast = index === dashboard.upcomingThisWeek.items.length - 1;
                     return (
                       <Pressable
@@ -265,9 +263,9 @@ export default function HomeScreen() {
                         </View>
                       </Pressable>
                     );
-                  })}
-                </GlassCard>
-              )}
+                  })
+                )}
+              </GlassCard>
 
               <View style={styles.savingsSection}>
                 <SavingsSummaryCard

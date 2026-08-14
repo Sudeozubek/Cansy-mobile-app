@@ -12,10 +12,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import type { BillingCycle, CancellationDestinationResponse } from '@cansy/shared-types';
 import { BILLING_CYCLES } from '@cansy/shared-types';
-import { getCansyScoreBand, getCansyScoreLabel } from '@cansy/domain';
+import { getCansyScoreBand } from '@cansy/domain';
 import { Ionicons } from '@expo/vector-icons';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
-import { CansyScoreArc } from '@/components/CansyScoreArc';
+import {
+  CANSY_SCORE_GAUGE_ARC_SPAN,
+  CANSY_SCORE_GAUGE_WIDTH,
+  CansyScoreArc,
+} from '@/components/CansyScoreArc';
 import { ProviderLogo } from '@/components/ProviderLogo';
 import { SubscriptionReminderSection } from '@/components/SubscriptionReminderSection';
 import { RenewalCountdownBadge } from '@/components/RenewalCountdownBadge';
@@ -110,37 +114,22 @@ export default function SubscriptionDetailScreen() {
       textAlign: 'center',
     },
     heroMeta: { marginTop: 8 },
-    mainCard: {
-      paddingVertical: 14,
-      paddingHorizontal: 14,
-    },
-    scoreRow: {
-      flexDirection: 'row',
+    scoreSection: {
       alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
       paddingBottom: 12,
       marginBottom: 2,
       borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
-    scoreCopy: { flex: 1 },
     scoreLabel: {
+      alignSelf: 'stretch',
       fontSize: typography.caption.fontSize,
       color: c.inkSecondary,
+      marginBottom: 4,
     },
-    scoreValue: {
-      marginTop: 2,
-      fontSize: 28,
-      fontWeight: '600',
-      color: c.inkNavy,
-      lineHeight: 32,
-    },
-    scoreBand: {
-      marginTop: 2,
-      fontSize: typography.caption.fontSize,
-      color: c.indigo,
-      fontWeight: '500',
+    scoreGaugeWrap: {
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     cycleChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
     cycleChip: {
@@ -405,7 +394,7 @@ export default function SubscriptionDetailScreen() {
   return (
     <View style={styles.root}>
       <AtmosphereBackground style={styles.root}>
-        <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]}>
+        <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
           <ScreenHeader onBack={handleBack} onMenuPress={handleMenu} />
 
           <View style={styles.body}>
@@ -432,15 +421,19 @@ export default function SubscriptionDetailScreen() {
                 </View>
               </View>
 
-              <GlassCard style={styles.mainCard}>
+              <GlassCard contentPadding={14}>
                 {!isCancelled && data.cansScore != null && scoreBand ? (
-                  <View style={styles.scoreRow}>
-                    <View style={styles.scoreCopy}>
-                      <Text style={styles.scoreLabel}>Cansy Score</Text>
-                      <Text style={styles.scoreValue}>{data.cansScore}</Text>
-                      <Text style={styles.scoreBand}>{getCansyScoreLabel(scoreBand)}</Text>
+                  <View style={styles.scoreSection}>
+                    <Text style={styles.scoreLabel}>Cansy Score</Text>
+                    <View style={styles.scoreGaugeWrap}>
+                      <CansyScoreArc
+                        score={data.cansScore}
+                        band={scoreBand}
+                        width={CANSY_SCORE_GAUGE_WIDTH}
+                        arcSpan={CANSY_SCORE_GAUGE_ARC_SPAN}
+                        showScore
+                      />
                     </View>
-                    <CansyScoreArc score={data.cansScore} />
                   </View>
                 ) : null}
 

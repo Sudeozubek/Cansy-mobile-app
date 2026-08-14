@@ -1,40 +1,67 @@
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Platform, StyleSheet, View } from 'react-native';
+import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TAB_BAR_HEIGHT } from '@/lib/tab-bar';
+import { TAB_BAR_HEIGHT, SCREEN_HORIZONTAL_PADDING } from '@/lib/tab-bar';
 import { t } from '@/lib/i18n';
 import { createTabPopToRootListener } from '@/lib/navigation';
 import { useTheme } from '@/lib/use-theme';
 
+function AddTabButton({
+  children,
+  onPress,
+  onLongPress,
+  accessibilityLabel,
+  accessibilityState,
+  style,
+  testID,
+}: BottomTabBarButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={accessibilityState}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={[style, styles.addTabSlot]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const { colors, scheme, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const bottomOffset = Math.max(insets.bottom, 12);
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        sceneContainerStyle: { backgroundColor: 'transparent' },
         tabBarActiveTintColor: colors.indigo,
         tabBarInactiveTintColor: colors.inkSecondary,
         tabBarStyle: {
           position: 'absolute',
-          left: 16,
-          right: 16,
+          left: 0,
+          right: 0,
+          marginHorizontal: SCREEN_HORIZONTAL_PADDING,
           bottom: bottomOffset,
           height: TAB_BAR_HEIGHT,
           borderRadius: 28,
           backgroundColor: 'transparent',
           borderTopWidth: 0,
           overflow: 'visible',
-          elevation: 24,
+          elevation: 32,
           shadowColor: isDark ? '#000000' : colors.indigo,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: isDark ? 0.45 : 0.12,
-          shadowRadius: 24,
-          zIndex: 100,
+          shadowRadius: 16,
+          zIndex: 1000,
         },
         tabBarLabelStyle: styles.tabLabel,
         tabBarBackground: () => (
@@ -50,7 +77,7 @@ export default function TabsLayout() {
               style={[
                 StyleSheet.absoluteFill,
                 {
-                  backgroundColor: isDark ? 'rgba(26,35,64,0.94)' : 'rgba(255,255,255,0.92)',
+                  backgroundColor: isDark ? 'rgba(26,35,64,0.97)' : 'rgba(255,255,255,0.96)',
                   borderWidth: 1,
                   borderColor: colors.borderGlass,
                 },
@@ -83,6 +110,11 @@ export default function TabsLayout() {
         name="add"
         options={{
           title: t.tabs.add,
+          tabBarShowLabel: false,
+          tabBarLabel: () => null,
+          tabBarAccessibilityLabel: t.tabs.add,
+          tabBarItemStyle: styles.addTabItem,
+          tabBarButton: (props) => <AddTabButton {...props} />,
           tabBarIcon: () => (
             <View
               style={[
@@ -94,7 +126,7 @@ export default function TabsLayout() {
                 },
               ]}
             >
-              <Ionicons name="add" size={24} color="#FFFFFF" />
+              <Ionicons name="add" size={30} color="#FFFFFF" />
             </View>
           ),
         }}
@@ -132,17 +164,29 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginBottom: 6,
   },
-  addButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  addTabItem: {
+    justifyContent: 'center',
+    paddingTop: 0,
+    marginTop: 0,
+  },
+  addTabSlot: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -18,
+    top: 0,
+  },
+  addButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 0,
     borderWidth: 3,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 16,
+    zIndex: 2,
   },
 });
