@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -17,14 +16,41 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { useProviders } from '@/lib/hooks/use-providers';
-import { colors, radius, typography } from '@/lib/theme';
+import { radius, typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
-import { useBottomTabInset } from '@/lib/use-theme';
+import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 export default function ProviderPickerScreen() {
   const [search, setSearch] = useState('');
   const { data, isLoading } = useProviders(search);
   const bottomInset = useBottomTabInset();
+  const { colors } = useTheme();
+  const styles = useThemedStyles((c) => ({
+    safe: { flex: 1, paddingHorizontal: 20 },
+    search: {
+      backgroundColor: c.surfaceSolid,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: radius.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: typography.body.fontSize,
+      color: c.ink,
+      marginBottom: 16,
+    },
+    loader: { marginTop: 24 },
+    list: { flex: 1 },
+    listContent: { paddingBottom: 24 },
+    row: { marginBottom: 10 },
+    rowInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    meta: { flex: 1 },
+    name: { fontSize: typography.body.fontSize, fontWeight: '600', color: c.inkNavy },
+    category: {
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+      marginTop: 2,
+    },
+  }));
 
   return (
     <AtmosphereBackground>
@@ -36,12 +62,12 @@ export default function ProviderPickerScreen() {
           value={search}
           onChangeText={setSearch}
           placeholder={t.add.searchPlaceholder}
-          placeholderTextColor={colors.light.inkTertiary}
+          placeholderTextColor={colors.inkTertiary}
           style={styles.search}
         />
 
         {isLoading ? (
-          <ActivityIndicator color={colors.light.indigo} style={styles.loader} />
+          <ActivityIndicator color={colors.indigo} style={styles.loader} />
         ) : (
           <FlatList
             style={styles.list}
@@ -71,11 +97,7 @@ export default function ProviderPickerScreen() {
                       <Text style={styles.name}>{item.name}</Text>
                       <Text style={styles.category}>{item.category}</Text>
                     </View>
-                    <Ionicons
-                      name="create-outline"
-                      size={18}
-                      color={colors.light.inkTertiary}
-                    />
+                    <Ionicons name="create-outline" size={18} color={colors.inkTertiary} />
                   </View>
                 </GlassCard>
               </Pressable>
@@ -86,26 +108,3 @@ export default function ProviderPickerScreen() {
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, paddingHorizontal: 20 },
-  search: {
-    backgroundColor: colors.light.surfaceSolid,
-    borderWidth: 1,
-    borderColor: colors.light.border,
-    borderRadius: radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: typography.body.fontSize,
-    color: colors.light.ink,
-    marginBottom: 16,
-  },
-  loader: { marginTop: 24 },
-  list: { flex: 1 },
-  listContent: { paddingBottom: 24 },
-  row: { marginBottom: 10 },
-  rowInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  meta: { flex: 1 },
-  name: { fontSize: typography.body.fontSize, fontWeight: '600', color: colors.light.inkNavy },
-  category: { fontSize: typography.caption.fontSize, color: colors.light.inkSecondary, marginTop: 2 },
-});

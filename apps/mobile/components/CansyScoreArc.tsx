@@ -131,7 +131,7 @@ export function CansyScoreArc({
             cx={thumbPoint.x}
             cy={thumbPoint.y}
             r={thumbRadius}
-            fill="#FFFFFF"
+            fill={colors.onPrimary}
             stroke={colors.indigo}
             strokeWidth={2}
           />

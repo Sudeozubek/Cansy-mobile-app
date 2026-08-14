@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -18,6 +17,8 @@ import { SubscriptionCard } from '@/components/SubscriptionCard';
 import { SwipeableCancelledSubscriptionRow } from '@/components/SwipeableCancelledSubscriptionRow';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { ApiClientError } from '@/lib/api-client';
+import { trackSubscriptionDeleted } from '@/lib/analytics-events';
+import { showAppAlert } from '@/lib/app-alert';
 import { useDeleteSubscription, useSubscriptions } from '@/lib/hooks/use-subscriptions';
 import { typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
@@ -128,10 +129,17 @@ export default function SubscriptionsScreen() {
 
   const handleDeleteCancelled = (id: string) => {
     deleteSubscription.mutate(id, {
+      onSuccess: () => {
+        trackSubscriptionDeleted({
+          subscriptionId: id,
+          source: 'list_swipe',
+          wasCancelled: true,
+        });
+      },
       onError: (error) => {
         const message =
-          error instanceof ApiClientError ? error.message : 'Abonelik silinemedi.';
-        Alert.alert('Cansy', message);
+          error instanceof ApiClientError ? error.message : t.errors.deleteSubscription;
+        showAppAlert(message);
       },
     });
   };
@@ -166,7 +174,7 @@ export default function SubscriptionsScreen() {
     },
     filterChipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
     filterText: { fontSize: typography.caption.fontSize, fontWeight: '500', color: c.inkNavy },
-    filterTextSelected: { color: '#FFFFFF' },
+    filterTextSelected: { color: c.onPrimary },
     scroll: { flexGrow: 1 },
     placeholder: { color: c.ink, fontWeight: '500' },
     hint: { color: c.inkSecondary, marginTop: 8 },

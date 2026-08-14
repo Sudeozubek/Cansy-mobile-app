@@ -19,6 +19,13 @@ describe('API integration', () => {
     expect(response.json()).toMatchObject({ status: 'ok' });
   });
 
+  it('GET /privacy returns HTML policy', async () => {
+    const response = await app.inject({ method: 'GET', url: '/privacy' });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('text/html');
+    expect(response.body).toContain('Cansy Gizlilik Politikası');
+  });
+
   it('POST /auth/register validates body', async () => {
     const response = await app.inject({
       method: 'POST',

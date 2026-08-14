@@ -6,7 +6,7 @@ import type { SubscriptionPublic } from '@cansy/shared-types';
 import { SubscriptionCard } from '@/components/SubscriptionCard';
 import { t } from '@/lib/i18n';
 import { typography } from '@/lib/theme';
-import { useThemedStyles } from '@/lib/use-theme';
+import { useThemedStyles, useTheme } from '@/lib/use-theme';
 
 const DELETE_ACTION_WIDTH = 88;
 
@@ -24,6 +24,7 @@ export function SwipeableCancelledSubscriptionRow({
   onDelete,
 }: SwipeableCancelledSubscriptionRowProps) {
   const swipeableRef = useRef<Swipeable>(null);
+  const { colors } = useTheme();
   const styles = useThemedStyles((c) => ({
     deleteAction: {
       width: DELETE_ACTION_WIDTH,
@@ -33,7 +34,7 @@ export function SwipeableCancelledSubscriptionRow({
       gap: 4,
     },
     deleteLabel: {
-      color: '#FFFFFF',
+      color: c.onPrimary,
       fontSize: typography.caption.fontSize,
       fontWeight: '600',
     },
@@ -51,7 +52,7 @@ export function SwipeableCancelledSubscriptionRow({
       onPress={handleDelete}
       style={styles.deleteAction}
     >
-      <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
+      <Ionicons name="trash-outline" size={22} color={colors.onPrimary} />
       <Text style={styles.deleteLabel}>{t.subscriptions.delete}</Text>
     </Pressable>
   );

@@ -36,7 +36,7 @@ export function QueryStateView<T>({
       backgroundColor: c.indigo,
     },
     retryText: {
-      color: '#FFFFFF',
+      color: c.onPrimary,
       fontSize: typography.caption.fontSize,
       fontWeight: '600',
     },

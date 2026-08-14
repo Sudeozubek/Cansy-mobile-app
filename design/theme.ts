@@ -40,6 +40,9 @@ export const colors = {
     atmosphereLavender: 'rgba(165,180,252,0.05)',
     atmosphereCyan: 'rgba(103,232,249,0.025)',
     overlayScrim: 'rgba(15,23,42,0.45)',
+
+    // Text/icons on saturated brand surfaces (primary buttons, selected chips)
+    onPrimary: '#FFFFFF',
   },
   dark: {
     indigo: '#818CF8',
@@ -71,6 +74,8 @@ export const colors = {
     atmosphereLavender: 'rgba(165,180,252,0.06)',
     atmosphereCyan: 'rgba(103,232,249,0.04)',
     overlayScrim: 'rgba(0,0,0,0.72)',
+
+    onPrimary: '#FFFFFF',
   },
 } as const;
 

@@ -11,6 +11,7 @@ import { registerDashboardRoutes } from './modules/dashboard/dashboard.routes.js
 import { registerImportRoutes } from './modules/import/import.routes.js';
 import { registerAnalyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { registerProviderRoutes } from './modules/providers/providers.routes.js';
+import { registerLegalRoutes } from './modules/legal/legal.routes.js';
 import { registerSubscriptionRoutes } from './modules/subscriptions/subscriptions.routes.js';
 
 export async function buildApp(env = loadApiEnv()) {
@@ -45,6 +46,8 @@ export async function buildApp(env = loadApiEnv()) {
       providers: getAIRouterStatus(env),
     };
   });
+
+  await registerLegalRoutes(app);
 
   await app.register(
     async (authScope) => {

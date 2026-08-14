@@ -19,7 +19,6 @@ import { recoverAppSurfaceAfterExternalBrowser } from '@/lib/recover-app-surface
 import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationListener';
 import { NativeAppearanceSync } from '@/components/NativeAppearanceSync';
 import { useAuthStore } from '@/store/auth-store';
-import { colors as colorTokens } from '../../../design/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Expo Go resume — ignore if already prevented
@@ -56,6 +55,16 @@ function RootStack() {
       <Stack.Screen name="auth" options={{ animation: 'fade' }} />
       <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
     </Stack>
+  );
+}
+
+function ThemedAppShell({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+
+  return (
+    <GestureHandlerRootView style={[styles.root, { backgroundColor: colors.bg }]}>
+      {children}
+    </GestureHandlerRootView>
   );
 }
 
@@ -100,21 +109,21 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <ThemedAppShell>
             <NativeAppearanceSync />
             <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
             <AnalyticsNavigationListener />
             <RootStack />
-          </ThemeProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+          </ThemedAppShell>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colorTokens.light.bg },
+  root: { flex: 1 },
 });

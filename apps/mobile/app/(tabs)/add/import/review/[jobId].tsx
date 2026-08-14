@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,9 +20,16 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { useConfirmImport, useImportJob } from '@/lib/hooks/use-import';
 import { ApiClientError } from '@/lib/api-client';
+import {
+  trackImportCompleted,
+  trackImportFailedFromError,
+  trackImportReviewOpened,
+  type ImportSource,
+} from '@/lib/analytics-events';
+import { showAppAlert } from '@/lib/app-alert';
 import { t } from '@/lib/i18n';
-import { colors, typography } from '@/lib/theme';
-import { useBottomTabInset, useThemedStyles } from '@/lib/use-theme';
+import { typography } from '@/lib/theme';
+import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 function buildDefaultEdits(
   candidate: NonNullable<ReturnType<typeof useImportJob>['data']>['candidates'][number],
@@ -36,10 +42,17 @@ function buildDefaultEdits(
 }
 
 export default function ImportReviewScreen() {
-  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  const { jobId, source: sourceParam } = useLocalSearchParams<{
+    jobId: string;
+    source?: string | string[];
+  }>();
+  const rawSource = Array.isArray(sourceParam) ? sourceParam[0] : sourceParam;
+  const importSource: ImportSource = rawSource === 'image' ? 'image' : 'pdf';
+  const reviewTracked = useRef(false);
   const { data, isLoading } = useImportJob(jobId ?? '');
   const confirmImport = useConfirmImport();
   const bottomInset = useBottomTabInset();
+  const { colors: palette } = useTheme();
   const styles = useThemedStyles((c) => ({
     safe: { flex: 1, padding: 20 },
     aiBanner: { marginBottom: 12 },
@@ -63,6 +76,16 @@ export default function ImportReviewScreen() {
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [edits, setEdits] = useState<Record<string, ImportCandidateEdits>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!jobId || !data || reviewTracked.current) return;
+    reviewTracked.current = true;
+    trackImportReviewOpened({
+      jobId,
+      source: importSource,
+      candidateCount: data.candidates.length,
+    });
+  }, [jobId, data, importSource]);
 
   useEffect(() => {
     if (!data) return;
@@ -106,11 +129,11 @@ export default function ImportReviewScreen() {
 
       const parsedAmount = Number(edit.amount.replace(',', '.'));
       if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-        Alert.alert('Cansy', t.import.invalidAmount);
+        showAppAlert(t.import.invalidAmount);
         return null;
       }
       if (edit.nextRenewalDate && !/^\d{4}-\d{2}-\d{2}$/.test(edit.nextRenewalDate)) {
-        Alert.alert('Cansy', t.import.invalidDate);
+        showAppAlert(t.import.invalidDate);
         return null;
       }
 
@@ -128,7 +151,7 @@ export default function ImportReviewScreen() {
 
   const handleConfirm = () => {
     if (!jobId || selectedCandidates.length === 0) {
-      Alert.alert('Cansy', t.import.selectAtLeastOne);
+      showAppAlert(t.import.selectAtLeastOne);
       return;
     }
 
@@ -138,16 +161,19 @@ export default function ImportReviewScreen() {
     void confirmImport
       .mutateAsync({ jobId, selections })
       .then((result) => {
-        Alert.alert('Cansy', t.import.success.replace('{count}', String(result.createdCount)), [
-          {
-            text: t.common.continue,
-            onPress: () => router.replace('/(tabs)/subscriptions'),
-          },
-        ]);
+        trackImportCompleted({
+          jobId,
+          createdCount: result.createdCount,
+          selectedCount: selections.length,
+        });
+        showAppAlert(t.import.success.replace('{count}', String(result.createdCount)), {
+          onPress: () => router.replace('/(tabs)/subscriptions'),
+        });
       })
       .catch((error) => {
+        trackImportFailedFromError({ stage: 'confirm', jobId, source: importSource }, error);
         const message = error instanceof ApiClientError ? error.message : t.import.error;
-        Alert.alert('Cansy', message);
+        showAppAlert(message);
       });
   };
 
@@ -158,7 +184,7 @@ export default function ImportReviewScreen() {
         <ScreenTitle subtitle={t.import.reviewSubtitle}>{t.import.reviewTitle}</ScreenTitle>
 
         {isLoading || !data ? (
-          <ActivityIndicator color={colors.light.indigo} style={{ marginTop: 40 }} />
+          <ActivityIndicator color={palette.indigo} style={{ marginTop: 40 }} />
         ) : data.candidates.length === 0 ? (
           <View>
             <Text style={styles.empty}>{t.import.emptyCandidates}</Text>

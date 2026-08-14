@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabBarBottomFade } from '@/components/TabBarBottomFade';
 import { TAB_BAR_HEIGHT, SCREEN_HORIZONTAL_PADDING } from '@/lib/tab-bar';
 import { t } from '@/lib/i18n';
 import { createTabPopToRootListener } from '@/lib/navigation';
@@ -39,7 +40,8 @@ export default function TabsLayout() {
   const bottomOffset = Math.max(insets.bottom, 12);
 
   return (
-    <Tabs
+    <View style={styles.tabsRoot}>
+      <Tabs
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: 'transparent' },
@@ -125,7 +127,7 @@ export default function TabsLayout() {
                 },
               ]}
             >
-              <Ionicons name="add" size={30} color="#FFFFFF" />
+              <Ionicons name="add" size={30} color={colors.onPrimary} />
             </View>
           ),
         }}
@@ -150,10 +152,13 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    <TabBarBottomFade />
+  </View>
   );
 }
 
 const styles = StyleSheet.create({
+  tabsRoot: { flex: 1 },
   tabBarClip: {
     borderRadius: 28,
     overflow: 'hidden',

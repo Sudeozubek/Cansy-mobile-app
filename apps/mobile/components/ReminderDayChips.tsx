@@ -29,7 +29,7 @@ export function ReminderDayChips({
     chipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
     chipDisabled: { opacity: 0.5 },
     text: { fontSize: typography.caption.fontSize, color: c.inkNavy, fontWeight: '500' },
-    textSelected: { color: '#FFFFFF' },
+    textSelected: { color: c.onPrimary },
   }));
 
   return (

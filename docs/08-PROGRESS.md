@@ -1,13 +1,13 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 14 Ağustos 2026 (gece — iptal UX)
+> **Son güncelleme:** 14 Ağustos 2026 (gece — Phase 5 başlangıç)
 
 ---
 
 ## Genel durum
 
-**Faz:** **Phase 5** — polish, i18n, dark mode, analytics, store hazırlığı  
+**Faz:** **Phase 5** — polish, i18n, dark mode, analytics, store hazırlığı *(devam ediyor)*  
 **Önceki faz:** Phase 4 (import + AI extract) — çekirdek tamam; canlı import QA kaldı  
 **MVP hedefi:** [docs/01-PRODUCT.md](01-PRODUCT.md) · **Tasarım referansı:** `design/mockups/v4-*.png`
 
@@ -18,6 +18,92 @@
 | Import | AI extract → validate → kullanıcı onay → kayıt | Tamam (canlı QA bekliyor) |
 | Para | Skor, tasarruf, grafik = %100 deterministik | Tamam |
 | Insights | Hesaplanmış rakamları AI Türkçe özetler | API + mobil UI + aylık cache |
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, Phase 5 başlangıç)
+
+### Dark mode — kök yüzey
+- **`app/_layout.tsx`:** `ThemedAppShell` — `GestureHandlerRootView` arka planı `colors.bg` (sabit `colorTokens.light.bg` kaldırıldı)
+- `ThemeProvider` içinde sarıldı; stack `contentStyle` zaten temalıydı
+
+### i18n altyapısı
+- **`lib/i18n/index.ts`:** `tr` (varsayılan) + `en` iskelet export
+- **`lib/i18n/tr.ts`:** `common.brandName`, `common.ok`, `errors.*` bloğu
+- **`lib/app-alert.ts`:** `showAppAlert` — marka başlığı + opsiyonel buton callback
+- Ana akışlarda `Alert.alert('Cansy', …)` → `showAppAlert` / `t.errors.*` (detay, liste, import, manuel, plan, ayarlar, hatırlatma)
+
+### Analytics instrumentation
+- **`lib/analytics-events.ts`:** tip güvenli olaylar + helper'lar
+- **Olaylar:** `cancellation_opened`, `cancellation_url_opened`, `cancellation_confirmed`, `cancellation_failed`, `subscription_deleted`, `import_started`, `import_review_opened`, `import_completed`, `import_failed`, `subscription_created`, `subscription_create_failed`, `push_permission_result`, `onboarding_completed`, `login_completed`, `register_completed`
+- **Pre-auth kuyruk:** onboarding gibi giriş öncesi olaylar SecureStore'da bekler; login/register sonrası `replayPendingAnalytics`
+- **Bağlantılar:** iptal hunisi, import hunisi, abonelik ekleme/silme, push izni, auth, onboarding
+
+### Kalan (Phase 5)
+- [x] App icon / splash (`apps/mobile/assets/` — `npm run generate:icons -w @cansy/mobile`)
+- [x] Gizlilik politikası API route (`GET /privacy` → `apps/api/static/privacy.html`)
+- [x] Store pre-flight script (`npm run check:store -w @cansy/mobile`)
+- [x] `eas init` — Expo projectId `5bd3be4f-a755-461b-a711-b9802bb3deb1` (`app.json`)
+- [ ] İlk preview/production build (Expo'da `eas login` gerekir)
+- [ ] `cansy.app/privacy` → API `/privacy` redirect (veya statik CDN)
+- [ ] Dark mode QA — ana ekranlar cihazda test
+- [x] Store altyapısı: `eas.json`, gizlilik/destek linkleri, iOS/Android izin metinleri
+- [x] `en.ts` tam çeviri (store prep)
+- [x] Tab bar altı fade (`TabBarBottomFade`) — scroll içeriği cam navbar altından görünmez
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, store deploy prep)
+
+### Gizlilik politikası — API
+- **`GET /privacy`:** auth gerektirmez; `apps/api/static/privacy.html` sunar
+- Mobil `legal/privacy-tr.html` referans kopya (senkron tut)
+
+### Store pre-flight
+- **`scripts/check-store-readiness.mjs`:** asset + `app.json` doğrulama, `eas init` uyarısı
+- **`npm run check:store -w @cansy/mobile`**
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, store assets)
+
+### App icon & splash (v4 indigo)
+- **`scripts/generate-app-icons.mjs`:** SVG → PNG (`sharp`) — icon 1024, adaptive, splash 512, notification 96
+- **`npm run generate:icons -w @cansy/mobile`** ile yeniden üretilebilir
+- **`app.json`:** sahte `projectId` kaldırıldı (`eas init` gerçek ID ekler)
+
+### Gizlilik politikası (store)
+- **`apps/mobile/legal/privacy-tr.html`:** KVKK uyumlu MVP metin — cansy.app/privacy'ye deploy et
+- **`eas.json`:** preview/production `EXPO_PUBLIC_PRIVACY_POLICY_URL` env
+
+### EAS build komutları
+- `build:preview:ios` / `build:preview:android` / `build:production` script'leri
+
+
+### Tab bar fade
+- **`TabBarBottomFade`:** tüm tab ekranlarında navbar üstü gradient scrim
+- **Ayarlar + Tasarruf + Ekle:** `ScrollView` + `bottomInset` (ana sayfa ile aynı düzen)
+
+### i18n
+- **`en.ts`:** `tr` ile aynı yapıda tam İngilizce çeviri
+- Placeholder'lar externalize: manuel ekleme, plan tarihleri, import review, abonelik detay
+- `auth.replayOnboarding` (dev)
+
+---
+
+## Bu oturumda tamamlananlar (14 Ağustos — gece, dark mode + store)
+
+### Dark mode geçişi
+- **`design/theme.ts`:** `onPrimary` token (seçili chip / primary buton metni)
+- **Sabit `colors.light.*` kaldırıldı** — auth, onboarding, splash, add akışı (katalog, manuel, plan, import), PasswordStrengthMeter
+- **Bileşenler:** Button, ReminderDayChips, QueryStateView, SwipeableCancelledSubscriptionRow, CansyScoreArc, tab bar + butonu
+
+### Store hazırlığı
+- **`apps/mobile/eas.json`:** development / preview / production profilleri
+- **`app.json`:** dark splash, iOS galeri izin metni, Android bildirim izni, `ITSAppUsesNonExemptEncryption`
+- **`lib/open-legal-url.ts`:** gizlilik + destek e-posta
+- **Ayarlar:** Gizlilik politikası + destek bölümü
+- **`.env.example`:** `EXPO_PUBLIC_PRIVACY_POLICY_URL`, `EXPO_PUBLIC_SUPPORT_EMAIL`
 
 ---
 
@@ -148,10 +234,12 @@
 **Phase 5 kapsamı** ([AGENTS.md](../AGENTS.md)): polish, **i18n**, **dark mode**, analytics **instrumentation**, store readiness, `User` lifecycle alanları.
 
 ### Öncelik 1 — Phase 5 çekirdek
-- [ ] Dark mode tutarlılık geçişi (tüm ekranlar, glass kartlar, tab bar)
-- [ ] i18n: kalan hardcoded string’ler, `tr` dışı hazırlık (opsiyonel `en` iskelet)
-- [ ] Analytics instrumentation (olaylar: iptal açıldı, onaylandı, import tamamlandı)
-- [ ] Store hazırlığı: app icon, splash, privacy metinleri, build profilleri
+- [x] Dark mode tutarlılık geçişi (auth, onboarding, add akışı, token'lar)
+- [x] i18n: placeholder'lar + `en.ts` tam çeviri
+- [x] Analytics instrumentation (huni + hata + auth/onboarding/push)
+- [x] Store altyapısı: EAS, gizlilik/destek, izin metinleri
+- [x] Store asset QA: icon, splash, adaptive, notification icon
+- [ ] `eas init` + preview build
 
 ### Öncelik 2 — Phase 4 kapanış (paralel / hızlı QA)
 - [ ] Görsel/PDF import uçtan uca QA (gerçek ekran görüntüsü + fatura)
@@ -200,6 +288,9 @@
 | Ana sayfa score kartı | `apps/mobile/components/HomeCansyScoreCard.tsx` |
 | Tab bar layout | `apps/mobile/app/(tabs)/_layout.tsx` |
 | Root layout | `apps/mobile/app/_layout.tsx` |
+| i18n | `apps/mobile/lib/i18n/` (`tr.ts`, `en.ts`, `index.ts`) |
+| App alert helper | `apps/mobile/lib/app-alert.ts` |
+| Analytics events | `apps/mobile/lib/analytics-events.ts` |
 | Import review kartı | `apps/mobile/components/ImportReviewCandidateCard.tsx` |
 | İptal servisi | `apps/api/src/modules/cancellation/cancellation.service.ts` |
 | İptal URL açma | `apps/mobile/lib/open-external-url.ts` |

@@ -28,3 +28,12 @@ export function getApiBaseUrl(): string {
 }
 
 export const appVersion = Constants.expoConfig?.version ?? '0.1.0';
+
+export function getPrivacyPolicyUrl(): string | null {
+  const url = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL?.trim();
+  return url || null;
+}
+
+export function getSupportEmail(): string {
+  return process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || 'destek@cansy.app';
+}

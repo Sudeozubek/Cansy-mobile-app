@@ -1,8 +1,9 @@
-import { Alert, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ReminderDayChips } from '@/components/ReminderDayChips';
 import { QueryStateView } from '@/components/QueryStateView';
 import { ApiClientError } from '@/lib/api-client';
+import { showAppAlert } from '@/lib/app-alert';
 import {
   useSubscriptionReminder,
   useUpdateSubscriptionReminder,
@@ -64,7 +65,7 @@ export function SubscriptionReminderSection({ subscriptionId }: SubscriptionRemi
           void (async () => {
             try {
               if (enabled) {
-                await syncPushTokenWithApi();
+                await syncPushTokenWithApi('reminder_toggle');
               }
               await updateReminder.mutateAsync({
                 daysBefore: reminder.daysBefore,
@@ -75,7 +76,7 @@ export function SubscriptionReminderSection({ subscriptionId }: SubscriptionRemi
                 error instanceof ApiClientError
                   ? error.message
                   : t.subscriptions.reminderUpdateError;
-              Alert.alert('Cansy', message);
+              showAppAlert(message);
             }
           })();
         };
@@ -88,7 +89,7 @@ export function SubscriptionReminderSection({ subscriptionId }: SubscriptionRemi
                 error instanceof ApiClientError
                   ? error.message
                   : t.subscriptions.reminderUpdateError;
-              Alert.alert('Cansy', message);
+              showAppAlert(message);
             });
         };
 

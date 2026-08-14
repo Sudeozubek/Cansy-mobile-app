@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SavingsInsightsCard } from '@/components/SavingsInsightsCard';
 import { QueryStateView } from '@/components/QueryStateView';
@@ -15,7 +15,8 @@ export default function SavingsScreen() {
   const { data, isPending, isError, refetch } = useDashboard();
   const bottomInset = useBottomTabInset();
   const styles = useThemedStyles((c) => ({
-    safe: { flex: 1, padding: 20 },
+    safe: { flex: 1 },
+    scroll: { padding: 20, flexGrow: 1 },
     card: { marginBottom: 16 },
     label: {
       fontSize: typography.caption.fontSize,
@@ -38,38 +39,44 @@ export default function SavingsScreen() {
   return (
     <AtmosphereBackground>
       <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
-        <ScreenTitle>{t.tabs.savings}</ScreenTitle>
-
-        <QueryStateView
-          isPending={isPending}
-          isError={isError}
-          data={data}
-          onRetry={() => void refetch()}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          {(dashboard) => (
-            <>
-              <GlassCard style={styles.card}>
-                <Text style={styles.label}>{t.savings.confirmed}</Text>
-                <Text style={styles.amount}>{formatMoney(dashboard.confirmedSavings)}</Text>
-                <Text style={styles.hint}>{t.savings.confirmedHint}</Text>
-              </GlassCard>
+          <ScreenTitle>{t.tabs.savings}</ScreenTitle>
 
-              <GlassCard style={styles.card}>
-                <Text style={styles.label}>{t.savings.potential}</Text>
-                <Text style={[styles.amount, styles.potential]}>
-                  {formatMoney(dashboard.potentialSavings)}
-                </Text>
-                <Text style={styles.hint}>{t.savings.potentialHint}</Text>
-              </GlassCard>
+          <QueryStateView
+            isPending={isPending}
+            isError={isError}
+            data={data}
+            onRetry={() => void refetch()}
+          >
+            {(dashboard) => (
+              <>
+                <GlassCard style={styles.card}>
+                  <Text style={styles.label}>{t.savings.confirmed}</Text>
+                  <Text style={styles.amount}>{formatMoney(dashboard.confirmedSavings)}</Text>
+                  <Text style={styles.hint}>{t.savings.confirmedHint}</Text>
+                </GlassCard>
 
-              <SavingsInsightsCard />
+                <GlassCard style={styles.card}>
+                  <Text style={styles.label}>{t.savings.potential}</Text>
+                  <Text style={[styles.amount, styles.potential]}>
+                    {formatMoney(dashboard.potentialSavings)}
+                  </Text>
+                  <Text style={styles.hint}>{t.savings.potentialHint}</Text>
+                </GlassCard>
 
-              {dashboard.confirmedSavings === 0 && dashboard.potentialSavings === 0 ? (
-                <Text style={styles.empty}>{t.savings.empty}</Text>
-              ) : null}
-            </>
-          )}
-        </QueryStateView>
+                <SavingsInsightsCard />
+
+                {dashboard.confirmedSavings === 0 && dashboard.potentialSavings === 0 ? (
+                  <Text style={styles.empty}>{t.savings.empty}</Text>
+                ) : null}
+              </>
+            )}
+          </QueryStateView>
+        </ScrollView>
       </SafeAreaView>
     </AtmosphereBackground>
   );

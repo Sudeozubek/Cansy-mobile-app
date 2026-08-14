@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Alert,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -16,6 +17,9 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { deleteAccount } from '@/lib/account-api';
 import { ApiClientError } from '@/lib/api-client';
+import { showAppAlert } from '@/lib/app-alert';
+import { getPrivacyPolicyUrl } from '@/lib/config';
+import { openPrivacyPolicy, openSupportEmail } from '@/lib/open-legal-url';
 import { appVersion } from '@/lib/config';
 import { useReminderSettings, useUpdateReminderSettings } from '@/lib/hooks/use-reminder-settings';
 import { getUserFullName, THEME_PREFERENCES, type ThemePreference } from '@cansy/shared-types';
@@ -55,7 +59,8 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const bottomInset = useBottomTabInset();
   const styles = useThemedStyles((c) => ({
-    safe: { flex: 1, padding: 20 },
+    safe: { flex: 1 },
+    scroll: { padding: 20, flexGrow: 1 },
     profileCard: { marginBottom: 24 },
     profileName: { fontSize: typography.h2.fontSize, fontWeight: '600', color: c.inkNavy },
     profileEmail: { marginTop: 4, fontSize: typography.body.fontSize, color: c.inkSecondary },
@@ -84,7 +89,7 @@ export default function SettingsScreen() {
     },
     optionChipSelected: { backgroundColor: c.indigo, borderColor: c.indigo },
     optionText: { fontSize: typography.caption.fontSize, color: c.inkNavy, fontWeight: '500' },
-    optionTextSelected: { color: '#FFFFFF' },
+    optionTextSelected: { color: c.onPrimary },
     dangerCard: {
       marginBottom: 24,
       borderColor: 'rgba(239,68,68,0.2)',
@@ -124,11 +129,11 @@ export default function SettingsScreen() {
 
   const handleDeleteAccount = async () => {
     if (!deletePassword.trim()) {
-      Alert.alert('Cansy', t.settings.deletePasswordLabel);
+      showAppAlert(t.settings.deletePasswordLabel);
       return;
     }
 
-    Alert.alert('Cansy', t.settings.deleteAccountConfirm, [
+    Alert.alert(t.common.brandName, t.settings.deleteAccountConfirm, [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: t.settings.deleteAccountAction,
@@ -139,12 +144,13 @@ export default function SettingsScreen() {
               setDeleting(true);
               await deleteAccount(deletePassword);
               await logout();
-              Alert.alert('Cansy', t.settings.deleteAccountSuccess);
-              router.replace('/auth');
+              showAppAlert(t.settings.deleteAccountSuccess, {
+                onPress: () => router.replace('/auth'),
+              });
             } catch (error) {
               const message =
                 error instanceof ApiClientError ? error.message : t.settings.deleteAccountError;
-              Alert.alert('Cansy', message);
+              showAppAlert(message);
             } finally {
               setDeleting(false);
             }
@@ -159,6 +165,11 @@ export default function SettingsScreen() {
   return (
     <AtmosphereBackground>
       <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <ScreenTitle subtitle={user?.email}>{t.tabs.settings}</ScreenTitle>
 
         <GlassCard style={styles.profileCard}>
@@ -245,7 +256,29 @@ export default function SettingsScreen() {
 
         <GhostButton label={t.auth.logout} onPress={() => void handleLogout()} />
 
+        <Text style={styles.sectionLabel}>{t.settings.legal}</Text>
+        <GlassCard style={styles.reminderCard}>
+          <GhostButton
+            label={t.settings.privacyPolicy}
+            onPress={() => {
+              void openPrivacyPolicy().then((opened) => {
+                if (!opened) {
+                  showAppAlert(t.settings.privacyUnavailable);
+                }
+              });
+            }}
+          />
+          {getPrivacyPolicyUrl() ? null : (
+            <Text style={styles.reminderHint}>{t.settings.privacyUnavailable}</Text>
+          )}
+          <GhostButton
+            label={t.settings.contactSupport}
+            onPress={() => void openSupportEmail()}
+          />
+        </GlassCard>
+
         <Text style={styles.version}>v{appVersion}</Text>
+        </ScrollView>
       </SafeAreaView>
     </AtmosphereBackground>
   );

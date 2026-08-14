@@ -1,19 +1,35 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenTitle } from '@/components/ui/Typography';
-import { colors, typography } from '@/lib/theme';
+import { typography } from '@/lib/theme';
 import { t } from '@/lib/i18n';
-import { useBottomTabInset } from '@/lib/use-theme';
+import { useBottomTabInset, useThemedStyles } from '@/lib/use-theme';
 
 export default function AddScreen() {
   const bottomInset = useBottomTabInset();
+  const styles = useThemedStyles((c) => ({
+    safe: { flex: 1 },
+    scroll: { padding: 20, flexGrow: 1 },
+    option: { marginBottom: 12 },
+    optionTitle: {
+      fontSize: typography.body.fontSize,
+      fontWeight: '600',
+      color: c.inkNavy,
+    },
+    optionHint: {
+      marginTop: 6,
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+    },
+  }));
 
   return (
     <AtmosphereBackground>
       <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <ScreenTitle>{t.add.title}</ScreenTitle>
 
         <Pressable onPress={() => router.push('/(tabs)/add/provider')}>
@@ -36,22 +52,8 @@ export default function AddScreen() {
             <Text style={styles.optionHint}>{t.add.importHint}</Text>
           </GlassCard>
         </Pressable>
+        </ScrollView>
       </SafeAreaView>
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20 },
-  option: { marginBottom: 12 },
-  optionTitle: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-  },
-  optionHint: {
-    marginTop: 6,
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-  },
-});

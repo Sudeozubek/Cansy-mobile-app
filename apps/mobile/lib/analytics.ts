@@ -1,4 +1,5 @@
 import { AppState, Platform, type AppStateStatus } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 import { authenticatedRequest } from '@/lib/authenticated-request';
 import { appVersion } from '@/lib/config';
 import { useAuthStore } from '@/store/auth-store';
@@ -14,10 +15,14 @@ interface QueuedEvent {
 
 const FLUSH_INTERVAL_MS = 30_000;
 const FLUSH_BATCH_SIZE = 10;
+const PENDING_ANALYTICS_KEY = 'cansy.pendingAnalytics';
+const MAX_PENDING_EVENTS = 50;
 
 let sessionId: string | null = null;
 let queue: QueuedEvent[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingLoaded = false;
+let pendingEvents: QueuedEvent[] = [];
 
 function createSessionId(): string {
   return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
@@ -25,6 +30,71 @@ function createSessionId(): string {
 
 function isAuthenticated(): boolean {
   return Boolean(useAuthStore.getState().accessToken);
+}
+
+async function loadPendingEvents(): Promise<void> {
+  if (pendingLoaded) {
+    return;
+  }
+
+  pendingLoaded = true;
+
+  try {
+    const raw = await SecureStore.getItemAsync(PENDING_ANALYTICS_KEY);
+    if (!raw) {
+      return;
+    }
+
+    const parsed = JSON.parse(raw) as QueuedEvent[];
+    if (Array.isArray(parsed)) {
+      pendingEvents = parsed.slice(-MAX_PENDING_EVENTS);
+    }
+  } catch {
+    pendingEvents = [];
+  }
+}
+
+async function persistPendingEvents(): Promise<void> {
+  if (pendingEvents.length === 0) {
+    await SecureStore.deleteItemAsync(PENDING_ANALYTICS_KEY).catch(() => undefined);
+    return;
+  }
+
+  await SecureStore.setItemAsync(
+    PENDING_ANALYTICS_KEY,
+    JSON.stringify(pendingEvents.slice(-MAX_PENDING_EVENTS)),
+  );
+}
+
+async function enqueuePending(event: QueuedEvent): Promise<void> {
+  await loadPendingEvents();
+  pendingEvents.push(event);
+  pendingEvents = pendingEvents.slice(-MAX_PENDING_EVENTS);
+  await persistPendingEvents();
+}
+
+export async function replayPendingAnalytics(): Promise<void> {
+  if (!isAuthenticated()) {
+    return;
+  }
+
+  await loadPendingEvents();
+  if (pendingEvents.length === 0) {
+    return;
+  }
+
+  const replay = pendingEvents.splice(0, pendingEvents.length);
+  pendingEvents = [];
+  await persistPendingEvents();
+
+  queue.unshift(...replay);
+
+  if (queue.length >= FLUSH_BATCH_SIZE) {
+    await flushAnalytics();
+    return;
+  }
+
+  scheduleFlush();
 }
 
 function scheduleFlush(): void {
@@ -40,6 +110,7 @@ function scheduleFlush(): void {
 
 function enqueue(event: QueuedEvent): void {
   if (!isAuthenticated()) {
+    void enqueuePending(event);
     return;
   }
 
@@ -78,8 +149,10 @@ export function startAnalyticsSession(): void {
   }
 
   sessionId = createSessionId();
-  enqueue({ event: 'session_start', occurredAt: new Date().toISOString() });
-  void flushAnalytics();
+  void replayPendingAnalytics().then(() => {
+    enqueue({ event: 'session_start', occurredAt: new Date().toISOString() });
+    void flushAnalytics();
+  });
 }
 
 export function endAnalyticsSession(): void {
@@ -133,4 +206,16 @@ export function bindAnalyticsAppState(): () => void {
   }
 
   return () => subscription.remove();
+}
+
+/** @internal Test helper */
+export function __resetAnalyticsForTests(): void {
+  sessionId = null;
+  queue = [];
+  pendingEvents = [];
+  pendingLoaded = false;
+  if (flushTimer) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
 }

@@ -58,8 +58,8 @@ export function Button({
       borderWidth: 1,
       borderColor: c.border,
     },
-    labelPrimary: { color: '#FFFFFF' },
-    labelDanger: { color: '#FFFFFF' },
+    labelPrimary: { color: c.onPrimary },
+    labelDanger: { color: c.onPrimary },
     labelDangerOutline: { color: c.danger },
     labelGhost: { color: c.indigo },
     labelSecondary: { color: c.inkSecondary },
@@ -108,7 +108,7 @@ export function Button({
         <ActivityIndicator
           color={
             variant === 'danger' || variant === 'primary'
-              ? '#FFFFFF'
+              ? colors.onPrimary
               : variant === 'dangerOutline'
                 ? colors.danger
                 : colors.indigo

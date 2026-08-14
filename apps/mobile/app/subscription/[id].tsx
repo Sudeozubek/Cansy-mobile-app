@@ -1,7 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -53,6 +52,15 @@ import {
   useUpdateSubscription,
 } from '@/lib/hooks/use-subscriptions';
 import { ApiClientError } from '@/lib/api-client';
+import {
+  trackCancellationConfirmed,
+  trackCancellationFailed,
+  trackCancellationFailedFromError,
+  trackCancellationOpened,
+  trackCancellationUrlOpened,
+  trackSubscriptionDeleted,
+} from '@/lib/analytics-events';
+import { showAppAlert } from '@/lib/app-alert';
 import { leaveSubscriptionDetail, normalizeNavigationOrigin } from '@/lib/navigation';
 import { openCancellationUrl } from '@/lib/open-external-url';
 import { waitForUiSettle } from '@/lib/wait-for-ui-settle';
@@ -154,7 +162,7 @@ export default function SubscriptionDetailScreen() {
     },
     cycleChipActive: { backgroundColor: c.indigo, borderColor: c.indigo },
     cycleChipText: { fontSize: typography.caption.fontSize, color: c.inkNavy },
-    cycleChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+    cycleChipTextActive: { color: c.onPrimary, fontWeight: '600' },
     inlineInput: {
       marginTop: 6,
       borderWidth: 1,
@@ -180,7 +188,7 @@ export default function SubscriptionDetailScreen() {
       borderWidth: 1,
       borderColor: c.border,
     },
-    inlineActionText: { color: '#FFFFFF', fontSize: typography.caption.fontSize, fontWeight: '600' },
+    inlineActionText: { color: c.onPrimary, fontSize: typography.caption.fontSize, fontWeight: '600' },
     inlineActionGhostText: { color: c.inkSecondary, fontSize: typography.caption.fontSize },
   }));
 
@@ -230,19 +238,26 @@ export default function SubscriptionDetailScreen() {
         notes: data.notes ?? undefined,
       })
       .then(() => {
-        Alert.alert('Cansy', t.subscriptions.suggestCatalogSuccess);
+        showAppAlert(t.subscriptions.suggestCatalogSuccess);
         void refetch();
       })
       .catch((error) => {
         const message =
-          error instanceof ApiClientError ? error.message : 'Öneri gönderilemedi.';
-        Alert.alert('Cansy', message);
+          error instanceof ApiClientError ? error.message : t.errors.suggestFailed;
+        showAppAlert(message);
       });
   };
 
   const confirmDelete = () => {
     void deleteSubscription.mutateAsync(subscriptionId, {
-      onSuccess: () => leaveSubscriptionDetail('subscriptions'),
+      onSuccess: () => {
+        trackSubscriptionDeleted({
+          subscriptionId,
+          source: 'detail_menu',
+          wasCancelled: data?.status === 'cancelled',
+        });
+        leaveSubscriptionDetail('subscriptions');
+      },
     });
   };
 
@@ -262,7 +277,7 @@ export default function SubscriptionDetailScreen() {
     if (field === 'amount') {
       const amount = Number(draftAmount.replace(',', '.'));
       if (!Number.isFinite(amount) || amount <= 0) {
-        Alert.alert('Cansy', 'Geçerli bir tutar gir.');
+        showAppAlert(t.errors.invalidAmount);
         return;
       }
       void updateSubscription
@@ -297,8 +312,8 @@ export default function SubscriptionDetailScreen() {
 
   const showUpdateError = (error: unknown) => {
     const message =
-      error instanceof ApiClientError ? error.message : 'Güncelleme başarısız.';
-    Alert.alert('Cansy', message);
+      error instanceof ApiClientError ? error.message : t.errors.updateFailed;
+    showAppAlert(message);
   };
 
   const handleCancelPress = async () => {
@@ -314,15 +329,22 @@ export default function SubscriptionDetailScreen() {
       setCancelData(result);
       setCancelStep('destination');
       setSheetVisible(true);
+      if (data) {
+        trackCancellationOpened({
+          subscriptionId: data.id,
+          providerName: data.providerName,
+        });
+      }
     } catch (error) {
       const message =
-        error instanceof ApiClientError ? error.message : 'İptal başlatılamadı.';
-      Alert.alert('Cansy', message);
+        error instanceof ApiClientError ? error.message : t.errors.cancelStart;
+      trackCancellationFailedFromError({ subscriptionId, stage: 'start' }, error);
+      showAppAlert(message);
     }
   };
 
   const handleProceed = async () => {
-    if (!cancelData || openingBrowser) return;
+    if (!cancelData || !data || openingBrowser) return;
 
     const url = cancelData.destination.url;
     if (!url) {
@@ -341,6 +363,12 @@ export default function SubscriptionDetailScreen() {
         },
       });
 
+      trackCancellationUrlOpened({
+        subscriptionId,
+        providerName: data.providerName,
+        browser: openResult,
+      });
+
       if (openResult === 'in_app_browser') {
         clearPendingCancellationReturn(subscriptionId);
         setCancelStep('confirm');
@@ -351,11 +379,12 @@ export default function SubscriptionDetailScreen() {
       markAwaitingCancellationReturn(subscriptionId, cancelData);
       setCancelStep('waiting');
       setSheetVisible(true);
-    } catch {
+    } catch (error) {
       clearPendingCancellationReturn(subscriptionId);
       setCancelStep('destination');
       setSheetVisible(true);
-      Alert.alert('Cansy', 'İptal sayfası açılamadı.');
+      trackCancellationFailed({ subscriptionId, stage: 'open_url', errorCode: 'open_failed' });
+      showAppAlert(t.errors.cancelPageOpen);
     } finally {
       setOpeningBrowser(false);
     }
@@ -375,6 +404,11 @@ export default function SubscriptionDetailScreen() {
         eventId: cancelData.eventId,
         result,
       });
+      trackCancellationConfirmed({
+        subscriptionId,
+        result,
+        savingsAmount: response.savingsAmount,
+      });
       setCancelData(null);
       closeCancelSheet();
       void refetch();
@@ -388,8 +422,9 @@ export default function SubscriptionDetailScreen() {
       }
     } catch (error) {
       const message =
-        error instanceof ApiClientError ? error.message : 'İptal kaydedilemedi.';
-      Alert.alert('Cansy', message);
+        error instanceof ApiClientError ? error.message : t.errors.cancelSave;
+      trackCancellationFailedFromError({ subscriptionId, stage: 'confirm' }, error);
+      showAppAlert(message);
     }
   };
 
@@ -485,7 +520,7 @@ export default function SubscriptionDetailScreen() {
                       <TextInput
                         value={draftRenewal}
                         onChangeText={setDraftRenewal}
-                        placeholder="YYYY-AA-GG"
+                        placeholder={t.add.dateFormatPlaceholder}
                         autoCapitalize="none"
                         style={styles.inlineInput}
                         placeholderTextColor={colors.inkTertiary}
@@ -677,7 +712,7 @@ function InlineEditActions({
       borderWidth: 1,
       borderColor: c.border,
     },
-    saveText: { color: '#FFFFFF', fontSize: typography.caption.fontSize, fontWeight: '600' },
+    saveText: { color: c.onPrimary, fontSize: typography.caption.fontSize, fontWeight: '600' },
     cancelText: { color: c.inkSecondary, fontSize: typography.caption.fontSize },
   }));
 

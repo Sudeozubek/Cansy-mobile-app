@@ -157,7 +157,7 @@ export function ImportReviewCandidateCard({
             value={edits.amount}
             onChangeText={(amount) => onEditChange({ amount })}
             keyboardType="decimal-pad"
-            placeholder="199.99"
+            placeholder={t.add.amountPlaceholder}
           />
           <Text style={styles.fieldLabel}>{t.import.cycleLabel}</Text>
           <View style={styles.cycleRow}>
@@ -182,7 +182,7 @@ export function ImportReviewCandidateCard({
             label={t.import.renewalLabel}
             value={edits.nextRenewalDate}
             onChangeText={(nextRenewalDate) => onEditChange({ nextRenewalDate })}
-            placeholder="2026-09-13"
+            placeholder={t.add.dateExample}
           />
         </View>
       ) : null}

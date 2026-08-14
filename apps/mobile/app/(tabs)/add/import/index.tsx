@@ -2,25 +2,65 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenTitle } from '@/components/ui/Typography';
 import { ApiClientError } from '@/lib/api-client';
+import {
+  trackImportFailed,
+  trackImportFailedFromError,
+  trackImportStarted,
+  type ImportSource,
+} from '@/lib/analytics-events';
+import { showAppAlert } from '@/lib/app-alert';
 import { useUploadImageImport, useUploadPdfImport } from '@/lib/hooks/use-import';
 import { t } from '@/lib/i18n';
-import { colors, typography } from '@/lib/theme';
-import { useBottomTabInset } from '@/lib/use-theme';
+import { typography } from '@/lib/theme';
+import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 
 export default function ImportCenterScreen() {
   const uploadPdf = useUploadPdfImport();
   const uploadImage = useUploadImageImport();
   const [busy, setBusy] = useState(false);
   const bottomInset = useBottomTabInset();
+  const { colors } = useTheme();
+  const styles = useThemedStyles((c) => ({
+    safe: { flex: 1, padding: 20 },
+    banner: {
+      marginBottom: 20,
+      backgroundColor: c.warningSoft,
+      borderColor: 'rgba(245,158,11,0.15)',
+    },
+    bannerTitle: {
+      fontSize: typography.body.fontSize,
+      fontWeight: '600',
+      color: c.inkNavy,
+      marginBottom: 6,
+    },
+    bannerBody: {
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+      lineHeight: 18,
+    },
+    option: { marginBottom: 12 },
+    optionTitle: {
+      fontSize: typography.body.fontSize,
+      fontWeight: '600',
+      color: c.inkNavy,
+    },
+    optionHint: {
+      marginTop: 6,
+      fontSize: typography.caption.fontSize,
+      color: c.inkSecondary,
+    },
+    loading: { marginTop: 40, alignItems: 'center', gap: 12 },
+    loadingText: { color: c.inkSecondary },
+  }));
 
-  const handleError = (error: unknown) => {
+  const handleError = (error: unknown, source: ImportSource) => {
     if (__DEV__) {
       console.error('[import]', error);
     }
@@ -29,19 +69,24 @@ export default function ImportCenterScreen() {
     if (error instanceof ApiClientError) {
       message = error.message;
       if (error.status === 401) {
-        Alert.alert('Cansy', 'Oturumun sona erdi. Lütfen tekrar giriş yap.', [
-          { text: 'Tamam', onPress: () => router.replace('/auth') },
-        ]);
+        trackImportFailedFromError({ stage: 'upload', source }, error);
+        showAppAlert(t.errors.sessionExpired, {
+          buttonLabel: t.common.ok,
+          onPress: () => router.replace('/auth'),
+        });
         return;
       }
     } else if (error instanceof Error && error.message) {
       message = error.message;
     }
 
-    Alert.alert('Cansy', message);
+    trackImportFailedFromError({ stage: 'upload', source }, error);
+    showAppAlert(message);
   };
 
   const handlePdf = async () => {
+    const source: ImportSource = 'pdf';
+
     try {
       setBusy(true);
       const result = await DocumentPicker.getDocumentAsync({
@@ -52,25 +97,36 @@ export default function ImportCenterScreen() {
       if (result.canceled || !result.assets[0]) return;
 
       const asset = result.assets[0];
+      trackImportStarted({ source });
       const job = await uploadPdf.mutateAsync({
         uri: asset.uri,
         name: asset.name ?? 'import.pdf',
         type: asset.mimeType ?? 'application/pdf',
       });
-      router.push(`/(tabs)/add/import/review/${job.id}`);
+      router.push({
+        pathname: '/(tabs)/add/import/review/[jobId]',
+        params: { jobId: job.id, source },
+      });
     } catch (error) {
-      handleError(error);
+      handleError(error, source);
     } finally {
       setBusy(false);
     }
   };
 
   const handleImage = async () => {
+    const source: ImportSource = 'image';
+
     try {
       setBusy(true);
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert('Cansy', t.import.permissionDenied);
+        trackImportFailed({
+          stage: 'permission',
+          source,
+          errorCode: 'permission_denied',
+        });
+        showAppAlert(t.import.permissionDenied);
         return;
       }
 
@@ -81,14 +137,18 @@ export default function ImportCenterScreen() {
       if (result.canceled || !result.assets[0]) return;
 
       const asset = result.assets[0];
+      trackImportStarted({ source });
       const job = await uploadImage.mutateAsync({
         uri: asset.uri,
         name: asset.fileName ?? 'import.jpg',
         type: asset.mimeType ?? 'image/jpeg',
       });
-      router.push(`/(tabs)/add/import/review/${job.id}`);
+      router.push({
+        pathname: '/(tabs)/add/import/review/[jobId]',
+        params: { jobId: job.id, source },
+      });
     } catch (error) {
-      handleError(error);
+      handleError(error, source);
     } finally {
       setBusy(false);
     }
@@ -107,7 +167,7 @@ export default function ImportCenterScreen() {
 
         {busy ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.light.indigo} size="large" />
+            <ActivityIndicator color={colors.indigo} size="large" />
             <Text style={styles.loadingText}>{t.import.processing}</Text>
           </View>
         ) : (
@@ -134,36 +194,3 @@ export default function ImportCenterScreen() {
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, padding: 20 },
-  banner: {
-    marginBottom: 20,
-    backgroundColor: colors.light.warningSoft,
-    borderColor: 'rgba(245,158,11,0.15)',
-  },
-  bannerTitle: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-    marginBottom: 6,
-  },
-  bannerBody: {
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-    lineHeight: 18,
-  },
-  option: { marginBottom: 12 },
-  optionTitle: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-  },
-  optionHint: {
-    marginTop: 6,
-    fontSize: typography.caption.fontSize,
-    color: colors.light.inkSecondary,
-  },
-  loading: { marginTop: 40, alignItems: 'center', gap: 12 },
-  loadingText: { color: colors.light.inkSecondary },
-});

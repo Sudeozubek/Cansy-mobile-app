@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { AtmosphereBackground } from '@/components/ui/AtmosphereBackground';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PrimaryButton } from '@/components/ui/Button';
 import { GhostButton } from '@/components/ui/Button';
+import { trackOnboardingCompleted } from '@/lib/analytics-events';
 import { t } from '@/lib/i18n';
-import { colors, typography } from '@/lib/theme';
+import { typography } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth-store';
+import { useThemedStyles } from '@/lib/use-theme';
 
 const slides = [
   { title: t.onboarding.slide1Title, body: t.onboarding.slide1Body },
@@ -19,12 +21,40 @@ export default function OnboardingScreen() {
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
   const [index, setIndex] = useState(0);
   const slide = slides[index];
+  const styles = useThemedStyles((c) => ({
+    container: { padding: 24, justifyContent: 'center' },
+    skip: { alignSelf: 'flex-end', marginBottom: 24 },
+    card: { marginBottom: 28 },
+    title: {
+      fontSize: typography.h1.fontSize,
+      lineHeight: typography.h1.lineHeight,
+      fontWeight: '600',
+      color: c.inkNavy,
+      marginBottom: 12,
+    },
+    body: {
+      fontSize: typography.body.fontSize,
+      lineHeight: typography.body.lineHeight,
+      color: c.inkSecondary,
+    },
+    dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: c.lavenderSoft,
+    },
+    dotActive: { backgroundColor: c.indigo, width: 20 },
+    cta: { width: '100%' },
+  }));
+
   if (!slide) return null;
 
   const isLast = index === slides.length - 1;
 
   const handleNext = async () => {
     if (isLast) {
+      trackOnboardingCompleted({ method: 'finished', slidesViewed: slides.length });
       await completeOnboarding();
       router.replace('/auth');
       return;
@@ -33,6 +63,7 @@ export default function OnboardingScreen() {
   };
 
   const handleSkip = async () => {
+    trackOnboardingCompleted({ method: 'skipped', slidesViewed: index + 1 });
     await completeOnboarding();
     router.replace('/auth');
   };
@@ -63,30 +94,3 @@ export default function OnboardingScreen() {
     </AtmosphereBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 24, justifyContent: 'center' },
-  skip: { alignSelf: 'flex-end', marginBottom: 24 },
-  card: { marginBottom: 28 },
-  title: {
-    fontSize: typography.h1.fontSize,
-    lineHeight: typography.h1.lineHeight,
-    fontWeight: '600',
-    color: colors.light.inkNavy,
-    marginBottom: 12,
-  },
-  body: {
-    fontSize: typography.body.fontSize,
-    lineHeight: typography.body.lineHeight,
-    color: colors.light.inkSecondary,
-  },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.light.lavenderSoft,
-  },
-  dotActive: { backgroundColor: colors.light.indigo, width: 20 },
-  cta: { width: '100%' },
-});
