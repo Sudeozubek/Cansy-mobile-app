@@ -14,6 +14,7 @@ import { registerProviderRoutes } from './modules/providers/providers.routes.js'
 import { registerLegalRoutes } from './modules/legal/legal.routes.js';
 import { registerSubscriptionRoutes } from './modules/subscriptions/subscriptions.routes.js';
 import { registerAdminRoutes } from './modules/admin/admin.routes.js';
+import { registerSupportRoutes } from './modules/support/support.routes.js';
 
 export async function buildApp(env = loadApiEnv()) {
   const app = Fastify({
@@ -71,6 +72,7 @@ export async function buildApp(env = loadApiEnv()) {
     const { registerInsightsRoutes } = await import('./modules/ai/insights.routes.js');
     await registerInsightsRoutes(apiScope);
     await registerAnalyticsRoutes(apiScope);
+    await registerSupportRoutes(apiScope);
     await registerAdminRoutes(apiScope);
   });
 

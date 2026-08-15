@@ -1,8 +1,10 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { clearAccessToken } from '../lib/auth';
+import { logoutAdmin } from '../lib/api';
+import { useAdminSession } from '../lib/hooks/use-admin-session';
 
 export function AdminLayout() {
   const navigate = useNavigate();
+  const session = useAdminSession();
 
   return (
     <div className="app-shell">
@@ -20,23 +22,40 @@ export function AdminLayout() {
           </NavLink>
           <NavLink
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            to="/engagement"
+          >
+            Engagement
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            to="/support"
+          >
+            Destek
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             to="/audit-log"
           >
             Audit log
           </NavLink>
           <div className="nav-section">Yakında</div>
-          <span className="nav-disabled">Engagement</span>
           <span className="nav-disabled">Bildirimler</span>
-          <span className="nav-disabled">Destek</span>
           <span className="nav-disabled">AI & Ayarlar</span>
         </nav>
-        <div style={{ marginTop: 24, padding: '0 8px' }}>
+        <div className="sidebar-footer">
+          {session ? (
+            <div className="session-info">
+              <div className="session-email">{session.email}</div>
+              <div className="session-role">{session.role}</div>
+            </div>
+          ) : null}
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => {
-              clearAccessToken();
-              navigate('/login');
+              void logoutAdmin().finally(() => {
+                navigate('/login');
+              });
             }}
           >
             Çıkış

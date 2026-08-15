@@ -1,32 +1,66 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { AdminUsersListResponse } from '@cansy/shared-types';
-import { apiRequest } from '../lib/api';
-import { getAccessToken } from '../lib/auth';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import type { AdminUsersListResponse, EngagementTier } from '@cansy/shared-types';
+import { ErrorRetry } from '../components/ErrorRetry';
+import { Pagination } from '../components/Pagination';
+import { TierBadge } from '../components/TierBadge';
+import { adminApiRequest } from '../lib/api';
+import { STATUS_LABELS, TIER_LABELS, statusBadgeClass } from '../lib/labels';
 
-function statusBadge(status: string) {
-  if (status === 'active') return 'badge badge-active';
-  if (status === 'suspended') return 'badge badge-suspended';
-  return 'badge badge-deleted';
-}
+const PAGE_SIZE = 25;
 
 export function UsersPage() {
+  const [searchParams] = useSearchParams();
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState(() => searchParams.get('status') ?? '');
+  const [lastLogin, setLastLogin] = useState('');
+  const [hasSubscription, setHasSubscription] = useState('');
+  const [engagementTier, setEngagementTier] = useState(
+    () => searchParams.get('engagementTier') ?? '',
+  );
+  const [page, setPage] = useState(1);
   const [data, setData] = useState<AdminUsersListResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const query = new URLSearchParams({ page: '1', pageSize: '25' });
+    setStatus(searchParams.get('status') ?? '');
+    setEngagementTier(searchParams.get('engagementTier') ?? '');
+  }, [searchParams]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, status, lastLogin, hasSubscription, engagementTier]);
+
+  const load = useCallback(() => {
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: String(PAGE_SIZE),
+    });
     if (search.trim()) {
       query.set('search', search.trim());
     }
+    if (status) {
+      query.set('status', status);
+    }
+    if (lastLogin) {
+      query.set('lastLogin', lastLogin);
+    }
+    if (hasSubscription) {
+      query.set('hasSubscription', hasSubscription);
+    }
+    if (engagementTier) {
+      query.set('engagementTier', engagementTier);
+    }
 
-    void apiRequest<AdminUsersListResponse>(`/admin/users?${query.toString()}`, {
-      token: getAccessToken(),
-    })
+    setError(null);
+    return adminApiRequest<AdminUsersListResponse>(`/admin/users?${query.toString()}`)
       .then(setData)
       .catch(() => setError('Kullanıcı listesi yüklenemedi.'));
-  }, [search]);
+  }, [search, status, lastLogin, hasSubscription, engagementTier, page]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   return (
     <>
@@ -38,45 +72,94 @@ export function UsersPage() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
+        <select value={status} onChange={(event) => setStatus(event.target.value)}>
+          <option value="">Tüm durumlar</option>
+          <option value="active">Aktif</option>
+          <option value="suspended">Askıda</option>
+          <option value="deleted">Silinmiş</option>
+        </select>
+        <select value={engagementTier} onChange={(event) => setEngagementTier(event.target.value)}>
+          <option value="">Tüm tier’lar</option>
+          {(Object.keys(TIER_LABELS) as EngagementTier[]).map((tier) => (
+            <option key={tier} value={tier}>
+              {TIER_LABELS[tier]}
+            </option>
+          ))}
+        </select>
+        <select value={lastLogin} onChange={(event) => setLastLogin(event.target.value)}>
+          <option value="">Son giriş</option>
+          <option value="today">Bugün</option>
+          <option value="7d">Son 7 gün</option>
+          <option value="30d">Son 30 gün</option>
+          <option value="never">Geri dönmedi</option>
+          <option value="over_30d">30+ gün önce</option>
+        </select>
+        <select
+          value={hasSubscription}
+          onChange={(event) => setHasSubscription(event.target.value)}
+        >
+          <option value="">Abonelik</option>
+          <option value="true">Aboneliği var</option>
+          <option value="false">Aboneliği yok</option>
+        </select>
       </div>
-      {error ? <p className="error-text">{error}</p> : null}
-      {!data ? (
+      {error ? <ErrorRetry message={error} onRetry={() => void load()} /> : null}
+      {!data && !error ? (
         <p className="muted">Yükleniyor…</p>
-      ) : (
+      ) : data ? (
         <div className="card">
           <table className="table">
             <thead>
               <tr>
                 <th>E-posta</th>
                 <th>Durum</th>
-                <th>Rol</th>
+                <th>Tier</th>
                 <th>Son giriş</th>
                 <th>Uyku (gün)</th>
                 <th>Abonelik</th>
               </tr>
             </thead>
             <tbody>
-              {data.items.map((user) => (
-                <tr key={user.id}>
-                  <td>
-                    <Link to={`/users/${user.id}`}>{user.email}</Link>
+              {data.items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="muted">
+                    Sonuç bulunamadı.
                   </td>
-                  <td>
-                    <span className={statusBadge(user.status)}>{user.status}</span>
-                  </td>
-                  <td>{user.role}</td>
-                  <td>{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('tr-TR') : '—'}</td>
-                  <td>{user.daysInactive ?? '—'}</td>
-                  <td>{user.subscriptionCount}</td>
                 </tr>
-              ))}
+              ) : (
+                data.items.map((user) => (
+                  <tr key={user.id}>
+                    <td>
+                      <Link to={`/users/${user.id}`}>{user.email}</Link>
+                    </td>
+                    <td>
+                      <span className={statusBadgeClass(user.status)}>
+                        {STATUS_LABELS[user.status] ?? user.status}
+                      </span>
+                    </td>
+                    <td>
+                      <TierBadge tier={user.engagementTier} />
+                    </td>
+                    <td>
+                      {user.lastLoginAt
+                        ? new Date(user.lastLoginAt).toLocaleString('tr-TR')
+                        : '—'}
+                    </td>
+                    <td>{user.daysInactive ?? '—'}</td>
+                    <td>{user.subscriptionCount}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
-          <p className="muted" style={{ marginTop: 12 }}>
-            Toplam {data.total} kullanıcı
-          </p>
+          <Pagination
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            onPageChange={setPage}
+          />
         </div>
-      )}
+      ) : null}
     </>
   );
 }

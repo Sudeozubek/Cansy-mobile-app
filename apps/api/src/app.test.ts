@@ -77,6 +77,40 @@ describe('API integration', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  it('GET /admin/users/:id/logins requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/admin/users/user-1/logins' });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('GET /admin/users/:id/sessions requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/admin/users/user-1/sessions' });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('GET /admin/segments requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/admin/segments' });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('GET /admin/engagement/screens requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/admin/engagement/screens' });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('POST /support/tickets requires authentication', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/support/tickets',
+      payload: { subject: 'Test', body: 'Test message body' },
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('GET /admin/support/tickets requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/admin/support/tickets' });
+    expect(response.statusCode).toBe(401);
+  });
+
   it('allows CORS preflight from admin dev origin in development', async () => {
     const devApp = await buildApp(
       loadApiEnv({

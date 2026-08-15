@@ -4,6 +4,9 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const USER_STATUSES = ['active', 'suspended', 'deleted'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+export const ENGAGEMENT_TIERS = ['new', 'inactive', 'dormant', 'low', 'medium', 'high'] as const;
+export type EngagementTier = (typeof ENGAGEMENT_TIERS)[number];
+
 export interface AdminDashboardOverview {
   totalUsers: number;
   signupsToday: number;
@@ -11,6 +14,7 @@ export interface AdminDashboardOverview {
   dailyActiveUsers: number;
   dormantUsers: number;
   suspendedUsers: number;
+  openSupportTickets: number;
 }
 
 export interface AdminUserSummary {
@@ -26,6 +30,7 @@ export interface AdminUserSummary {
   loginCount: number;
   daysInactive: number | null;
   subscriptionCount: number;
+  engagementTier: EngagementTier;
 }
 
 export interface AdminUserDetail extends AdminUserSummary {
@@ -65,4 +70,65 @@ export interface AdminSessionInfo {
   userId: string;
   email: string;
   role: UserRole;
+}
+
+export interface AdminUserLoginEvent {
+  id: string;
+  occurredAt: string;
+  success: boolean;
+  failureReason: string | null;
+  platform: string | null;
+  appVersion: string | null;
+}
+
+export interface AdminUserSession {
+  id: string;
+  startedAt: string;
+  endedAt: string | null;
+  platform: string | null;
+  appVersion: string | null;
+  deviceModel: string | null;
+  timezone: string | null;
+  eventCount: number;
+}
+
+export interface AdminUserSubscription {
+  id: string;
+  name: string;
+  amount: string;
+  currency: string;
+  billingCycle: string;
+  status: string;
+  nextRenewalDate: string;
+  source: string;
+}
+
+export interface AdminPaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface AdminSegmentsResponse {
+  tiers: Record<EngagementTier, number>;
+  segments: Array<{
+    id: string;
+    label: string;
+    count: number;
+  }>;
+}
+
+export interface AdminEngagementScreenStat {
+  screen: string;
+  views: number;
+}
+
+export interface AdminEngagementScreensResponse {
+  items: AdminEngagementScreenStat[];
+  periodDays: number;
+}
+
+export interface AdminRecomputeEngagementTiersResponse {
+  updated: number;
 }
