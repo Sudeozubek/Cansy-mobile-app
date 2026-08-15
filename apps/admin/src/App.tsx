@@ -1,16 +1,51 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/AdminLayout';
-import { isAuthenticated } from './lib/auth';
+import { adminApiRequest } from './lib/api';
+import { clearSession, isAuthenticated } from './lib/auth';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { EngagementPage } from './pages/EngagementPage';
 import { LoginPage } from './pages/LoginPage';
 import { UserDetailPage } from './pages/UserDetailPage';
 import { UsersPage } from './pages/UsersPage';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  if (!isAuthenticated()) {
+  const [ready, setReady] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      setAllowed(false);
+      setReady(true);
+      return;
+    }
+
+    void adminApiRequest('/admin/session')
+      .then(() => {
+        setAllowed(true);
+      })
+      .catch(() => {
+        clearSession();
+        setAllowed(false);
+      })
+      .finally(() => {
+        setReady(true);
+      });
+  }, []);
+
+  if (!ready) {
+    return (
+      <div className="login-page">
+        <p className="muted">Oturum doğrulanıyor…</p>
+      </div>
+    );
+  }
+
+  if (!allowed) {
     return <Navigate to="/login" replace />;
   }
+
   return <>{children}</>;
 }
 
@@ -29,6 +64,7 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:id" element={<UserDetailPage />} />
+          <Route path="engagement" element={<EngagementPage />} />
           <Route path="audit-log" element={<AuditLogPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

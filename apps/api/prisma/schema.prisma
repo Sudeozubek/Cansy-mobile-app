@@ -98,6 +98,15 @@ enum UserStatus {
   deleted
 }
 
+enum EngagementTier {
+  new
+  inactive
+  dormant
+  low
+  medium
+  high
+}
+
 model User {
   id                String          @id @default(cuid())
   email             String          @unique
@@ -112,6 +121,8 @@ model User {
   lastLoginAt       DateTime?
   lastSeenAt        DateTime?
   loginCount        Int             @default(0)
+  engagementTier    EngagementTier  @default(new)
+  engagementTierAt  DateTime?
   role              UserRole        @default(user)
   status            UserStatus      @default(active)
   onboardingCompletedAt DateTime?
@@ -133,6 +144,8 @@ model User {
   analyticsEvents   AnalyticsEvent[]
   catalogSuggestions ProviderCatalogSuggestion[]
   adminAuditLogs    AdminAuditLog[] @relation("AdminAuditActor")
+
+  @@index([engagementTier])
 }
 
 model RefreshToken {

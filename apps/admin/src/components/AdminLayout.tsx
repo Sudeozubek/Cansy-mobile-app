@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { clearAccessToken } from '../lib/auth';
+import { logoutAdmin } from '../lib/api';
 
 export function AdminLayout() {
   const navigate = useNavigate();
@@ -20,12 +20,17 @@ export function AdminLayout() {
           </NavLink>
           <NavLink
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            to="/engagement"
+          >
+            Engagement
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             to="/audit-log"
           >
             Audit log
           </NavLink>
           <div className="nav-section">Yakında</div>
-          <span className="nav-disabled">Engagement</span>
           <span className="nav-disabled">Bildirimler</span>
           <span className="nav-disabled">Destek</span>
           <span className="nav-disabled">AI & Ayarlar</span>
@@ -35,8 +40,9 @@ export function AdminLayout() {
             type="button"
             className="btn btn-secondary"
             onClick={() => {
-              clearAccessToken();
-              navigate('/login');
+              void logoutAdmin().finally(() => {
+                navigate('/login');
+              });
             }}
           >
             Çıkış

@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
-import { adminAuditLogQuerySchema, adminUsersQuerySchema } from '@cansy/validation';
+import { adminAuditLogQuerySchema, adminUserActivityQuerySchema, adminUsersQuerySchema } from '@cansy/validation';
 import { assertAdminActor, requireAdmin, requireAdminOnly } from '../../middleware/require-admin.js';
 import { AdminService } from './admin.service.js';
+import { getEngagementTierService } from '../engagement/engagement-tier.service.js';
 
 export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   const service = new AdminService();
@@ -22,6 +23,23 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   app.get('/admin/users/:id', { preHandler: requireAdmin }, async (request) => {
     const { id } = request.params as { id: string };
     return service.getUser(id);
+  });
+
+  app.get('/admin/users/:id/logins', { preHandler: requireAdmin }, async (request) => {
+    const { id } = request.params as { id: string };
+    const query = adminUserActivityQuerySchema.parse(request.query);
+    return service.listUserLogins(id, query);
+  });
+
+  app.get('/admin/users/:id/sessions', { preHandler: requireAdmin }, async (request) => {
+    const { id } = request.params as { id: string };
+    const query = adminUserActivityQuerySchema.parse(request.query);
+    return service.listUserSessions(id, query);
+  });
+
+  app.get('/admin/users/:id/subscriptions', { preHandler: requireAdmin }, async (request) => {
+    const { id } = request.params as { id: string };
+    return service.listUserSubscriptions(id);
   });
 
   app.post('/admin/users/:id/suspend', { preHandler: requireAdminOnly }, async (request) => {
@@ -53,5 +71,18 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   app.get('/admin/audit-log', { preHandler: requireAdmin }, async (request) => {
     const query = adminAuditLogQuerySchema.parse(request.query);
     return service.listAuditLog(query);
+  });
+
+  app.get('/admin/segments', { preHandler: requireAdmin }, async () => {
+    return service.getSegments();
+  });
+
+  app.get('/admin/engagement/screens', { preHandler: requireAdmin }, async () => {
+    return service.getEngagementScreens();
+  });
+
+  app.post('/admin/jobs/recompute-engagement-tiers', { preHandler: requireAdminOnly }, async () => {
+    const result = await getEngagementTierService().recomputeAll();
+    return result;
   });
 }

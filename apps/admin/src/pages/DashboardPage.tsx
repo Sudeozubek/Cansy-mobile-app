@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { AdminDashboardOverview } from '@cansy/shared-types';
-import { apiRequest } from '../lib/api';
-import { getAccessToken } from '../lib/auth';
+import { adminApiRequest } from '../lib/api';
 
 export function DashboardPage() {
   const [data, setData] = useState<AdminDashboardOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void apiRequest<AdminDashboardOverview>('/admin/dashboard/overview', {
-      token: getAccessToken(),
-    })
+    void adminApiRequest<AdminDashboardOverview>('/admin/dashboard/overview')
       .then(setData)
       .catch(() => setError('Dashboard yüklenemedi.'));
   }, []);
@@ -28,7 +25,7 @@ export function DashboardPage() {
     { label: 'Bugün kayıt', value: data.signupsToday },
     { label: 'Son 7 gün kayıt', value: data.signupsLast7Days },
     { label: 'DAU (24s)', value: data.dailyActiveUsers },
-    { label: 'Uykuda (14g+)', value: data.dormantUsers },
+    { label: 'Uykuda (30g+)', value: data.dormantUsers },
     { label: 'Askıda', value: data.suspendedUsers },
   ];
 

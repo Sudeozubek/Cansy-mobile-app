@@ -1,23 +1,27 @@
 import type {
   AdminAuditLogResponse,
   AdminDashboardOverview,
+  AdminEngagementScreensResponse,
+  AdminPaginatedResponse,
+  AdminSegmentsResponse,
   AdminSessionInfo,
   AdminUserDetail,
+  AdminUserLoginEvent,
+  AdminUserSession,
+  AdminUserSubscription,
   AdminUsersListResponse,
+  EngagementTier,
   UserRole,
   UserStatus,
 } from '@cansy/shared-types';
-import type { AdminAuditLogQuery, AdminUsersQuery } from '@cansy/validation';
+import { ENGAGEMENT_TIERS } from '@cansy/shared-types';
+import type { AdminAuditLogQuery, AdminUserActivityQuery, AdminUsersQuery } from '@cansy/validation';
 import type { Prisma } from '@prisma/client';
 import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
+import { buildAdminUsersWhere, DORMANT_DAYS, startOfUtcDay } from './admin-users-filters.js';
 
-const DORMANT_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function startOfUtcDay(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-}
 
 function daysInactive(lastSeenAt: Date | null, createdAt: Date): number | null {
   const reference = lastSeenAt ?? createdAt;
@@ -36,6 +40,7 @@ function toAdminUserSummary(
     lastLoginAt: Date | null;
     lastSeenAt: Date | null;
     loginCount: number;
+    engagementTier: EngagementTier;
     _count: { subscriptions: number };
   },
 ) {
@@ -52,6 +57,7 @@ function toAdminUserSummary(
     loginCount: user.loginCount,
     daysInactive: daysInactive(user.lastSeenAt, user.createdAt),
     subscriptionCount: user._count.subscriptions,
+    engagementTier: user.engagementTier,
   };
 }
 
@@ -127,15 +133,7 @@ export class AdminService {
   }
 
   async listUsers(query: AdminUsersQuery): Promise<AdminUsersListResponse> {
-    const where: Prisma.UserWhereInput = {};
-    if (query.status) {
-      where.status = query.status;
-    } else {
-      where.status = { not: 'deleted' };
-    }
-    if (query.search) {
-      where.email = { contains: query.search.toLowerCase(), mode: 'insensitive' };
-    }
+    const where = buildAdminUsersWhere(query);
 
     const skip = (query.page - 1) * query.pageSize;
     const [total, users] = await Promise.all([
@@ -156,6 +154,7 @@ export class AdminService {
           lastLoginAt: true,
           lastSeenAt: true,
           loginCount: true,
+          engagementTier: true,
           _count: { select: { subscriptions: true } },
         },
       }),
@@ -183,6 +182,7 @@ export class AdminService {
         lastLoginAt: true,
         lastSeenAt: true,
         loginCount: true,
+        engagementTier: true,
         preferredCurrency: true,
         timezone: true,
         onboardingCompletedAt: true,
@@ -314,6 +314,185 @@ export class AdminService {
       targetType: 'user',
       targetId: userId,
     });
+  }
+
+  async listUserLogins(
+    userId: string,
+    query: AdminUserActivityQuery,
+  ): Promise<AdminPaginatedResponse<AdminUserLoginEvent>> {
+    await this.assertUserExists(userId);
+
+    const skip = (query.page - 1) * query.pageSize;
+    const [total, rows] = await Promise.all([
+      prisma.userLoginEvent.count({ where: { userId } }),
+      prisma.userLoginEvent.findMany({
+        where: { userId },
+        orderBy: { occurredAt: 'desc' },
+        skip,
+        take: query.pageSize,
+      }),
+    ]);
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        occurredAt: row.occurredAt.toISOString(),
+        success: row.success,
+        failureReason: row.failureReason,
+        platform: row.platform,
+        appVersion: row.appVersion,
+      })),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
+
+  async listUserSessions(
+    userId: string,
+    query: AdminUserActivityQuery,
+  ): Promise<AdminPaginatedResponse<AdminUserSession>> {
+    await this.assertUserExists(userId);
+
+    const skip = (query.page - 1) * query.pageSize;
+    const [total, rows] = await Promise.all([
+      prisma.userSession.count({ where: { userId } }),
+      prisma.userSession.findMany({
+        where: { userId },
+        orderBy: { startedAt: 'desc' },
+        skip,
+        take: query.pageSize,
+        include: { _count: { select: { events: true } } },
+      }),
+    ]);
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        startedAt: row.startedAt.toISOString(),
+        endedAt: row.endedAt?.toISOString() ?? null,
+        platform: row.platform,
+        appVersion: row.appVersion,
+        deviceModel: row.deviceModel,
+        timezone: row.timezone,
+        eventCount: row._count.events,
+      })),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
+
+  async listUserSubscriptions(userId: string): Promise<AdminUserSubscription[]> {
+    await this.assertUserExists(userId);
+
+    const rows = await prisma.subscription.findMany({
+      where: { userId },
+      orderBy: { nextRenewalDate: 'asc' },
+      include: {
+        provider: { select: { name: true } },
+      },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.customName ?? row.provider?.name ?? 'Abonelik',
+      amount: row.amount.toString(),
+      currency: row.currency,
+      billingCycle: row.billingCycle,
+      status: row.status,
+      nextRenewalDate: row.nextRenewalDate.toISOString(),
+      source: row.source,
+    }));
+  }
+
+  private async assertUserExists(userId: string): Promise<void> {
+    const exists = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+    if (!exists) {
+      throw new AppError('NOT_FOUND', 'Kullanıcı bulunamadı.', 404);
+    }
+  }
+
+  async getSegments(): Promise<AdminSegmentsResponse> {
+    const activeUsers = { status: { not: 'deleted' as const } };
+
+    const [tierGroups, dormantWithSubscription, inactiveUsers, highWithSubscription] =
+      await Promise.all([
+        prisma.user.groupBy({
+          by: ['engagementTier'],
+          where: activeUsers,
+          _count: { id: true },
+        }),
+        prisma.user.count({
+          where: {
+            ...activeUsers,
+            engagementTier: 'dormant',
+            subscriptions: { some: { status: 'active' } },
+          },
+        }),
+        prisma.user.count({
+          where: { ...activeUsers, engagementTier: 'inactive' },
+        }),
+        prisma.user.count({
+          where: {
+            ...activeUsers,
+            engagementTier: 'high',
+            subscriptions: { some: { status: 'active' } },
+          },
+        }),
+      ]);
+
+    const tiers = Object.fromEntries(
+      ENGAGEMENT_TIERS.map((tier) => [tier, 0]),
+    ) as Record<EngagementTier, number>;
+
+    for (const row of tierGroups) {
+      tiers[row.engagementTier as EngagementTier] = row._count.id;
+    }
+
+    return {
+      tiers,
+      segments: [
+        { id: 'never_returned', label: 'Geri dönmedi', count: inactiveUsers },
+        {
+          id: 'dormant_with_subscription',
+          label: 'Uykuda + aktif abonelik',
+          count: dormantWithSubscription,
+        },
+        {
+          id: 'high_with_subscription',
+          label: 'Yüksek etkileşim + abonelik',
+          count: highWithSubscription,
+        },
+      ],
+    };
+  }
+
+  async getEngagementScreens(periodDays = 30): Promise<AdminEngagementScreensResponse> {
+    const since = new Date(Date.now() - periodDays * DAY_MS);
+    const rows = await prisma.analyticsEvent.groupBy({
+      by: ['screen'],
+      where: {
+        event: 'screen_view',
+        screen: { not: null },
+        occurredAt: { gte: since },
+      },
+      _count: { id: true },
+    });
+
+    const items = rows
+      .filter((row): row is typeof row & { screen: string } => row.screen !== null)
+      .map((row) => ({
+        screen: row.screen,
+        views: row._count.id,
+      }))
+      .sort((left, right) => right.views - left.views)
+      .slice(0, 20);
+
+    return { items, periodDays };
   }
 
   async listAuditLog(query: AdminAuditLogQuery): Promise<AdminAuditLogResponse> {

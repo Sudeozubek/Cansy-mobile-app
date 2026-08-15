@@ -3,6 +3,7 @@ import PgBoss from 'pg-boss';
 let bossInstance: PgBoss | null = null;
 
 export const RENEWAL_REMINDER_JOB = 'renewal-reminder';
+export const ENGAGEMENT_TIER_JOB = 'engagement-tier-recompute';
 
 export async function getBoss(connectionString: string): Promise<PgBoss> {
   if (!bossInstance) {

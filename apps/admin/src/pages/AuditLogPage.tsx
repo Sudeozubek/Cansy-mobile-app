@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { AdminAuditLogResponse } from '@cansy/shared-types';
-import { apiRequest } from '../lib/api';
-import { getAccessToken } from '../lib/auth';
+import { adminApiRequest } from '../lib/api';
 
 export function AuditLogPage() {
   const [data, setData] = useState<AdminAuditLogResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void apiRequest<AdminAuditLogResponse>('/admin/audit-log?page=1&pageSize=50', {
-      token: getAccessToken(),
-    })
+    void adminApiRequest<AdminAuditLogResponse>('/admin/audit-log?page=1&pageSize=50')
       .then(setData)
       .catch(() => setError('Audit log yüklenemedi.'));
   }, []);

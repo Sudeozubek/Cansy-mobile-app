@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { AdminSessionInfo } from '@cansy/shared-types';
-import { ApiRequestError, apiRequest, loginAdmin } from '../lib/api';
-import { setAccessToken } from '../lib/auth';
+import { ApiRequestError, adminApiRequest, loginAdmin } from '../lib/api';
+import { clearSession, setTokens } from '../lib/auth';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -18,13 +18,12 @@ export function LoginPage() {
 
     try {
       const auth = await loginAdmin(email, password);
-      setAccessToken(auth.tokens.accessToken);
+      setTokens(auth.tokens.accessToken, auth.tokens.refreshToken);
 
-      const session = await apiRequest<AdminSessionInfo>('/admin/session', {
-        token: auth.tokens.accessToken,
-      });
+      const session = await adminApiRequest<AdminSessionInfo>('/admin/session');
 
       if (session.role !== 'admin' && session.role !== 'support') {
+        clearSession();
         setError('Bu hesabın admin paneline erişimi yok.');
         return;
       }
