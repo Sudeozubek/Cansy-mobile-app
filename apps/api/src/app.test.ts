@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { loadApiEnv } from '@cansy/config';
 import { buildApp } from './app.js';
 
 describe('API integration', () => {
@@ -69,6 +70,38 @@ describe('API integration', () => {
       },
     });
     expect(response.statusCode).toBe(401);
+  });
+
+  it('GET /admin/dashboard/overview requires authentication', async () => {
+    const response = await app.inject({ method: 'GET', url: '/admin/dashboard/overview' });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('allows CORS preflight from admin dev origin in development', async () => {
+    const devApp = await buildApp(
+      loadApiEnv({
+        DATABASE_URL: process.env.DATABASE_URL!,
+        JWT_SECRET: process.env.JWT_SECRET!,
+        NODE_ENV: 'development',
+        CORS_ORIGINS: 'http://localhost:8081',
+      }),
+    );
+    await devApp.ready();
+
+    const response = await devApp.inject({
+      method: 'OPTIONS',
+      url: '/auth/login',
+      headers: {
+        origin: 'http://localhost:5180',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type',
+      },
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5180');
+
+    await devApp.close();
   });
 
   it('GET /settings/reminders requires authentication', async () => {

@@ -18,3 +18,4 @@ export * from './import.js';
 export * from './analytics.js';
 export * from './catalog-suggestion.js';
 export * from './insights.js';
+export * from './admin.js';

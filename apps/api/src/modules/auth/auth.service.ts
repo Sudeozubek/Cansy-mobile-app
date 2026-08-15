@@ -65,6 +65,14 @@ export class AuthService {
       throw new AppError('UNAUTHORIZED', 'Şifre hatalı.', 401);
     }
 
+    if (user.status === 'suspended') {
+      throw new AppError('FORBIDDEN', 'Hesabın askıya alındı.', 403);
+    }
+
+    if (user.status === 'deleted') {
+      throw new AppError('NOT_FOUND', 'Bu e-posta ile kayıtlı hesap bulunamadı. Lütfen kayıt ol.', 404);
+    }
+
     await this.recordSuccessfulAuth(user.id);
     return this.issueAuthResponse(user);
   }
