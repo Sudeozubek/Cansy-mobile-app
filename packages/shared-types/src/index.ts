@@ -86,3 +86,5 @@ export * from './reminders.js';
 export * from './import.js';
 export * from './user.js';
 export * from './insights.js';
+export * from './admin.js';
+export * from './support.js';

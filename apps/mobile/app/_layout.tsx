@@ -20,6 +20,7 @@ import { AnalyticsNavigationListener } from '@/components/AnalyticsNavigationLis
 import { NativeAppearanceSync } from '@/components/NativeAppearanceSync';
 import { useAuthStore } from '@/store/auth-store';
 import { useLocaleStore } from '@/store/locale-store';
+import { useProductTourStore } from '@/store/product-tour-store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Expo Go resume — ignore if already prevented
@@ -72,21 +73,23 @@ function ThemedAppShell({ children }: { children: React.ReactNode }) {
 export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
   const hydrateLocale = useLocaleStore((s) => s.hydrate);
+  const hydrateTour = useProductTourStore((s) => s.hydrate);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const isLocaleHydrated = useLocaleStore((s) => s.isHydrated);
+  const isTourHydrated = useProductTourStore((s) => s.isHydrated);
   const colorScheme = useAppColorScheme();
 
   useEffect(() => {
-    void Promise.all([hydrate(), hydrateLocale()]);
-  }, [hydrate, hydrateLocale]);
+    void Promise.all([hydrate(), hydrateLocale(), hydrateTour()]);
+  }, [hydrate, hydrateLocale, hydrateTour]);
 
   useEffect(() => {
-    if (!isHydrated || !isLocaleHydrated) return;
+    if (!isHydrated || !isLocaleHydrated || !isTourHydrated) return;
     void SplashScreen.hideAsync();
     if (useAuthStore.getState().accessToken) {
       void syncPushTokenWithApi();
     }
-  }, [isHydrated, isLocaleHydrated]);
+  }, [isHydrated, isLocaleHydrated, isTourHydrated]);
 
   useEffect(() => {
     const subscription = addNotificationResponseListener((subscriptionId) => {

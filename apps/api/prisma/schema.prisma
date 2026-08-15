@@ -86,6 +86,47 @@ enum ImportJobStatus {
   failed
 }
 
+enum UserRole {
+  user
+  admin
+  support
+}
+
+enum UserStatus {
+  active
+  suspended
+  deleted
+}
+
+enum EngagementTier {
+  new
+  inactive
+  dormant
+  low
+  medium
+  high
+}
+
+enum SupportTicketStatus {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+enum SupportTicketSource {
+  mobile
+  admin
+}
+
+enum SupportTicketCategory {
+  general
+  bug
+  billing
+  import
+  other
+}
+
 model User {
   id                String          @id @default(cuid())
   email             String          @unique
@@ -100,6 +141,13 @@ model User {
   lastLoginAt       DateTime?
   lastSeenAt        DateTime?
   loginCount        Int             @default(0)
+  engagementTier    EngagementTier  @default(new)
+  engagementTierAt  DateTime?
+  role              UserRole        @default(user)
+  status            UserStatus      @default(active)
+  onboardingCompletedAt DateTime?
+  suspendedAt       DateTime?
+  deletedAt         DateTime?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
@@ -115,6 +163,10 @@ model User {
   sessions          UserSession[]
   analyticsEvents   AnalyticsEvent[]
   catalogSuggestions ProviderCatalogSuggestion[]
+  adminAuditLogs    AdminAuditLog[] @relation("AdminAuditActor")
+  supportTickets    SupportTicket[]
+
+  @@index([engagementTier])
 }
 
 model RefreshToken {
@@ -395,4 +447,39 @@ model ProviderCatalogSuggestion {
 
   @@index([userId])
   @@index([status])
+}
+
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String
+  targetType  String
+  targetId    String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  actor User @relation("AdminAuditActor", fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorUserId])
+}
+
+model SupportTicket {
+  id           String                @id @default(cuid())
+  userId       String
+  subject      String
+  body         String
+  category     SupportTicketCategory @default(general)
+  status       SupportTicketStatus   @default(open)
+  source       SupportTicketSource   @default(mobile)
+  internalNote String?
+  resolutionMessage String?
+  resolvedAt   DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status, createdAt])
 }

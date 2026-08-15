@@ -6,6 +6,7 @@
   "files": [],
   "references": [
     { "path": "./apps/api" },
+    { "path": "./apps/admin" },
     { "path": "./apps/mobile" },
     { "path": "./packages/ai" },
     { "path": "./packages/config" },

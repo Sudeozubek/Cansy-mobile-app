@@ -3,7 +3,11 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ProductTourController } from '@/components/product-tour/ProductTourController';
+import { TourTabBarButton } from '@/components/product-tour/TourTabBarButton';
+import { TourTargetProvider, useTourTargets } from '@/components/product-tour/TourTargetContext';
 import { TabBarBottomFade } from '@/components/TabBarBottomFade';
 import { TAB_BAR_HEIGHT, SCREEN_HORIZONTAL_PADDING } from '@/lib/tab-bar';
 import { useTranslation } from '@/lib/i18n/use-translation';
@@ -19,6 +23,14 @@ function AddTabButton({
   style,
   testID,
 }: BottomTabBarButtonProps) {
+  const ref = useRef<View>(null);
+  const { registerTarget, unregisterTarget } = useTourTargets();
+
+  useEffect(() => {
+    registerTarget('tab-add', ref);
+    return () => unregisterTarget('tab-add');
+  }, [registerTarget, unregisterTarget]);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,7 +41,9 @@ function AddTabButton({
       onLongPress={onLongPress}
       style={[style, styles.addTabSlot]}
     >
-      {children}
+      <View ref={ref} collapsable={false}>
+        {children}
+      </View>
     </Pressable>
   );
 }
@@ -41,6 +55,7 @@ export default function TabsLayout() {
   const bottomOffset = Math.max(insets.bottom, 12);
 
   return (
+    <TourTargetProvider>
     <View style={styles.tabsRoot}>
       <Tabs
       screenOptions={{
@@ -106,6 +121,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="grid-outline" size={size} color={color} />
           ),
+          tabBarButton: (props) => (
+            <TourTabBarButton tourTargetId="tab-subscriptions" {...props} />
+          ),
         }}
         listeners={createTabPopToRootListener('/(tabs)/subscriptions')}
       />
@@ -141,6 +159,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="wallet-outline" size={size} color={color} />
           ),
+          tabBarButton: (props) => (
+            <TourTabBarButton tourTargetId="tab-savings" {...props} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -150,11 +171,16 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={size} color={color} />
           ),
+          tabBarButton: (props) => (
+            <TourTabBarButton tourTargetId="tab-settings" {...props} />
+          ),
         }}
       />
     </Tabs>
     <TabBarBottomFade />
+    <ProductTourController />
   </View>
+  </TourTargetProvider>
   );
 }
 

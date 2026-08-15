@@ -15,6 +15,13 @@ export const AnalyticsEvents = {
   SUBSCRIPTION_CREATE_FAILED: 'subscription_create_failed',
   PUSH_PERMISSION_RESULT: 'push_permission_result',
   ONBOARDING_COMPLETED: 'onboarding_completed',
+  PRODUCT_TOUR_STARTED: 'product_tour_started',
+  PRODUCT_TOUR_STEP_VIEWED: 'product_tour_step_viewed',
+  PRODUCT_TOUR_BACK: 'product_tour_back',
+  PRODUCT_TOUR_SKIPPED: 'product_tour_skipped',
+  PRODUCT_TOUR_COMPLETED: 'product_tour_completed',
+  PRODUCT_TOUR_RESUMED: 'product_tour_resumed',
+  PRODUCT_TOUR_RESTARTED: 'product_tour_restarted',
   LOGIN_COMPLETED: 'login_completed',
   REGISTER_COMPLETED: 'register_completed',
 } as const;
@@ -164,4 +171,35 @@ export function trackLoginCompleted(): void {
 
 export function trackRegisterCompleted(): void {
   trackEvent(AnalyticsEvents.REGISTER_COMPLETED);
+}
+
+export function trackProductTourStarted(properties: { method: 'auto' | 'settings' }): void {
+  trackEvent(AnalyticsEvents.PRODUCT_TOUR_STARTED, properties);
+}
+
+export function trackProductTourStepViewed(properties: {
+  step: number;
+  stepId: string;
+}): void {
+  trackEvent(AnalyticsEvents.PRODUCT_TOUR_STEP_VIEWED, properties);
+}
+
+export function trackProductTourBack(properties: { fromStep: number }): void {
+  trackEvent(AnalyticsEvents.PRODUCT_TOUR_BACK, properties);
+}
+
+export function trackProductTourSkipped(properties: { step: number; stepId: string }): void {
+  trackEvent(AnalyticsEvents.PRODUCT_TOUR_SKIPPED, properties);
+}
+
+export function trackProductTourCompleted(properties: { stepsViewed: number }): void {
+  trackEvent(AnalyticsEvents.PRODUCT_TOUR_COMPLETED, properties);
+}
+
+export function trackProductTourResumed(properties: { step: number }): void {
+  trackEvent(AnalyticsEvents.PRODUCT_TOUR_RESUMED, properties);
+}
+
+export function trackProductTourRestarted(properties: { fromStep: number }): void {
+  trackEvent(AnalyticsEvents.PRODUCT_TOUR_RESTARTED, properties);
 }
