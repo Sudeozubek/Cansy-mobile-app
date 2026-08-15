@@ -28,13 +28,18 @@ export function AdminLayout() {
           </NavLink>
           <NavLink
             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            to="/support"
+          >
+            Destek
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             to="/audit-log"
           >
             Audit log
           </NavLink>
           <div className="nav-section">Yakında</div>
           <span className="nav-disabled">Bildirimler</span>
-          <span className="nav-disabled">Destek</span>
           <span className="nav-disabled">AI & Ayarlar</span>
         </nav>
         <div className="sidebar-footer">

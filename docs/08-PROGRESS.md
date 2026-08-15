@@ -1,25 +1,69 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 15 Ağustos 2026 — Phase 6b-1 engagement tier + Engagement modülü
+> **Son güncelleme:** 15 Ağustos 2026 — Phase 6b-2 destek talepleri + düzeltmeler + web polish
 
 ---
 
 ## Genel durum
 
-**Faz:** **Phase 6b-1** — Engagement tier + segmentasyon  
-**Önceki:** Phase 6a Sprint 0 + auth refresh düzeltmesi ✅  
+**Faz:** **Phase 6b-2** — Support tickets  
 **Admin spec:** [docs/07-ADMIN-PANEL.md](07-ADMIN-PANEL.md)
 
 | Alan | Durum |
 |------|--------|
-| Phase 6a (admin temel + filtreler + tabs) | ✅ |
-| Phase 6b-1 (engagementTier + Engagement UI) | ✅ |
-| Phase 6b-2 (support tickets) | ⏳ sırada |
+| Phase 6a (admin temel) | ✅ |
+| Phase 6b-1 (engagement tier) | ✅ |
+| Phase 6b-2 (support tickets) | ✅ |
+| Phase 6b-3 (push kampanyaları) | ⏳ sırada |
 
 ---
 
-## Bu oturumda tamamlananlar (15 Ağustos — Phase 6b-1)
+## Bu oturumda tamamlananlar (15 Ağustos — Phase 6b-2 + düzeltmeler)
+
+### API (additive — mobil kırılmaz)
+- [x] Migration `20260815123000_support_tickets`
+- [x] Migration `20260815124500_support_resolution_message` — `resolutionMessage` alanı
+- [x] `POST /support/tickets` — mobil için hazır (henüz UI yok)
+- [x] `GET/PATCH /admin/support/tickets/:id`
+- [x] Dashboard `openSupportTickets` KPI
+- [x] Audit log: `support.ticket.update`
+- [x] Çözüm/kapatma durumunda `resolutionMessage` zorunlu (validation); Phase 6c’de e-posta gönderimi için hazır
+- [x] `internalNote` yalnızca ekip içi — kullanıcıya gitmez
+
+### Admin web — Destek modülü
+- [x] **Destek** sayfası — liste, filtre, sayfalama
+- [x] Ticket detay — kullanıcı mesajı, durum güncelleme, **kullanıcıya gidecek metin** (`resolutionMessage`) + **iç not** (`internalNote`) ayrı alanlar
+- [x] Dashboard → “Açık destek” kartı (tıklanabilir)
+
+### Admin web — polish (6a kapanış)
+- [x] Paylaşılan `labels.ts` — durum, tier, destek etiketleri
+- [x] `TierBadge`, `ErrorRetry`, `useAdminSession`, `useIsAdminActor`
+- [x] Dashboard stat kartları → ilgili sayfaya link
+- [x] Audit log sayfalama
+- [x] Login: oturum varsa ana sayfaya yönlendirme
+- [x] Sidebar’da giriş yapan rol (`admin` / `support`)
+
+### Yetki & hata düzeltmeleri
+- [x] `requireAdminOnly` — askıya alma, geri yükleme, silme, tier backfill yalnızca `admin` rolü (`support` okuyabilir, yazamaz)
+- [x] Kullanıcı detay: kritik aksiyon butonları `support` rolünde gizli + açıklama metni
+- [x] `api.ts` — gövdesiz POST’ta `Content-Type: application/json` gönderilmez (suspend vb. düzeldi)
+- [x] API hata mesajları UI’da gösterilir (`ApiRequestError`)
+
+### API stabilite (engagement job)
+- [x] pg-boss: `createQueue` schedule öncesi (`engagement-tier.job.ts`)
+- [x] Job worker başlatma hatası API’yi düşürmez (`server.ts` — log + devam)
+
+### Bilinen dev tuzakları (güncel)
+- Admin girişi `ERR_CONNECTION_REFUSED` → **API çalışmıyor**; `npm run dev:api` ayrı terminalde açık olmalı (admin tek başına yetmez)
+- Terminalde `npm run dev:admin # yorum` **yazma** — `#` Vite’ı bozar
+- Admin URL: **http://localhost:5180** (5173/5174 değil)
+
+**Migration:** `npm run db:migrate:deploy -w @cansy/api`
+
+---
+
+## Önceki oturum (6b-1 + web polish)
 
 ### Auth düzeltmesi
 - [x] Refresh token + `adminApiRequest` (401 → otomatik yenileme)
@@ -115,9 +159,12 @@
 - [ ] Admin panel **tam uçtan uca QA** — login → filtre → kullanıcı detay tab’ları → suspend → audit log
 - [ ] Production admin URL + CORS (deploy sonrası ayrı origin)
 
-## Phase 6b+ (henüz başlamadı)
+## Phase 6b+ (kalan)
 
-- Engagement, push kampanyaları, support tickets, AI settings UI
+- [x] Engagement tier (6b-1)
+- [x] Support tickets (6b-2)
+- [ ] Push kampanyaları (6b-3)
+- [ ] E-posta kanalı + AI settings UI (6c) — `resolutionMessage` → resolve/close’da mail
 
 ---
 
@@ -132,10 +179,12 @@
 
 ```bash
 npm run db:migrate:deploy -w @cansy/api   # yeni migration varsa
-npm run dev:api                            # API yeniden başlat (CORS için)
-npm run dev:admin                          # http://localhost:5180
+npm run dev:api                            # :3000 — admin girişi için zorunlu
+npm run dev:admin                          # :5180 — http://localhost:5180
 npm run dev:mobile
 ```
+
+**İki terminal:** Admin paneli API olmadan giriş yapamaz (`ERR_CONNECTION_REFUSED` on `:3000/auth/login`).
 
 **Admin kullanıcı atama** (Prisma veya Supabase SQL Editor):
 
@@ -146,6 +195,8 @@ UPDATE "User" SET role = 'admin' WHERE email = 'senin@email.com';
 SQL
 ```
 
+**Roller:** `admin` — tam yetki (askıya alma, silme, job tetikleme). `support` — okuma + destek ticket güncelleme; kullanıcı aksiyonları yok.
+
 ---
 
 ## Testler (ilgili)
@@ -155,6 +206,7 @@ SQL
 | config | `packages/config/src/api-env.test.ts` | CORS merge |
 | api | `apps/api/src/app.test.ts` | Admin preflight + auth |
 | api | `apps/api/src/modules/admin/admin-users-filters.test.ts` | User filter where builder |
+| api | `apps/api/src/lib/engagement-tier.test.ts` | Tier hesaplama |
 | mobile | `apps/mobile/__tests__/product-tour.test.ts` | 17 test |
 
 ```bash
@@ -171,6 +223,9 @@ npm test -w @cansy/api
 | Admin spec | `docs/07-ADMIN-PANEL.md` |
 | Admin app | `apps/admin/` |
 | Admin API | `apps/api/src/modules/admin/` |
+| Support API | `apps/api/src/modules/support/` |
+| Support tipleri | `packages/shared-types/src/support.ts`, `packages/validation/src/support.ts` |
+| Engagement job | `apps/api/src/jobs/engagement-tier.job.ts` |
 | CORS config | `packages/config/src/api-env.ts` |
 | Schema | `apps/api/prisma/schema.prisma` |
 | Product tour | `apps/mobile/components/product-tour/` |

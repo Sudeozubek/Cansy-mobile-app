@@ -14,6 +14,7 @@ export interface AdminDashboardOverview {
   dailyActiveUsers: number;
   dormantUsers: number;
   suspendedUsers: number;
+  openSupportTickets: number;
 }
 
 export interface AdminUserSummary {

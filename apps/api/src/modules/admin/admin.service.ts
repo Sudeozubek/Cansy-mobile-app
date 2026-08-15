@@ -20,6 +20,7 @@ import type { Prisma } from '@prisma/client';
 import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { buildAdminUsersWhere, DORMANT_DAYS, startOfUtcDay } from './admin-users-filters.js';
+import { getSupportService } from '../support/support.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -102,7 +103,7 @@ export class AdminService {
     const oneDayAgo = new Date(now.getTime() - DAY_MS);
     const dormantCutoff = new Date(now.getTime() - DORMANT_DAYS * DAY_MS);
 
-    const [totalUsers, signupsToday, signupsLast7Days, dailyActiveUsers, dormantUsers, suspendedUsers] =
+    const [totalUsers, signupsToday, signupsLast7Days, dailyActiveUsers, dormantUsers, suspendedUsers, openSupportTickets] =
       await Promise.all([
         prisma.user.count({ where: { status: { not: 'deleted' } } }),
         prisma.user.count({ where: { createdAt: { gte: todayStart }, status: { not: 'deleted' } } }),
@@ -120,6 +121,7 @@ export class AdminService {
           },
         }),
         prisma.user.count({ where: { status: 'suspended' } }),
+        getSupportService().countOpenTickets(),
       ]);
 
     return {
@@ -129,6 +131,7 @@ export class AdminService {
       dailyActiveUsers,
       dormantUsers,
       suspendedUsers,
+      openSupportTickets,
     };
   }
 

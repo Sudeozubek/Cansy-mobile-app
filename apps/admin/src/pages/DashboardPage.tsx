@@ -49,6 +49,11 @@ export function DashboardPage() {
       href: '/users?engagementTier=dormant',
     },
     { label: 'Askıda', value: data.suspendedUsers, href: '/users?status=suspended' },
+    {
+      label: 'Açık destek',
+      value: data.openSupportTickets,
+      href: '/support?status=open',
+    },
   ];
 
   return (

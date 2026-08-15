@@ -7,6 +7,8 @@ import { AuditLogPage } from './pages/AuditLogPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EngagementPage } from './pages/EngagementPage';
 import { LoginPage } from './pages/LoginPage';
+import { SupportTicketDetailPage } from './pages/SupportTicketDetailPage';
+import { SupportTicketsPage } from './pages/SupportTicketsPage';
 import { UserDetailPage } from './pages/UserDetailPage';
 import { UsersPage } from './pages/UsersPage';
 
@@ -65,6 +67,8 @@ export function App() {
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:id" element={<UserDetailPage />} />
           <Route path="engagement" element={<EngagementPage />} />
+          <Route path="support" element={<SupportTicketsPage />} />
+          <Route path="support/:id" element={<SupportTicketDetailPage />} />
           <Route path="audit-log" element={<AuditLogPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

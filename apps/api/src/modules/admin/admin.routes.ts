@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import { adminAuditLogQuerySchema, adminUserActivityQuerySchema, adminUsersQuerySchema } from '@cansy/validation';
+import { adminAuditLogQuerySchema, adminSupportTicketsQuerySchema, adminUpdateSupportTicketBodySchema, adminUserActivityQuerySchema, adminUsersQuerySchema } from '@cansy/validation';
 import { assertAdminActor, requireAdmin, requireAdminOnly } from '../../middleware/require-admin.js';
 import { AdminService } from './admin.service.js';
 import { getEngagementTierService } from '../engagement/engagement-tier.service.js';
+import { getSupportService } from '../support/support.service.js';
 
 export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   const service = new AdminService();
@@ -84,5 +85,21 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   app.post('/admin/jobs/recompute-engagement-tiers', { preHandler: requireAdminOnly }, async () => {
     const result = await getEngagementTierService().recomputeAll();
     return result;
+  });
+
+  app.get('/admin/support/tickets', { preHandler: requireAdmin }, async (request) => {
+    const query = adminSupportTicketsQuerySchema.parse(request.query);
+    return getSupportService().listTicketsAdmin(query);
+  });
+
+  app.get('/admin/support/tickets/:id', { preHandler: requireAdmin }, async (request) => {
+    const { id } = request.params as { id: string };
+    return getSupportService().getTicketAdmin(id);
+  });
+
+  app.patch('/admin/support/tickets/:id', { preHandler: requireAdmin }, async (request) => {
+    const { id } = request.params as { id: string };
+    const body = adminUpdateSupportTicketBodySchema.parse(request.body);
+    return getSupportService().updateTicketAdmin(assertAdminActor(request), id, body);
   });
 }

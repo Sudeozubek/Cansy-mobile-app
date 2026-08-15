@@ -35,11 +35,14 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit & { token?: string | null } = {},
 ): Promise<T> {
-  const { token, headers, ...rest } = options;
+  const { token, headers, body, ...rest } = options;
+  const hasJsonBody = body !== undefined && body !== null && body !== '';
+
   const response = await fetch(`${getApiUrl()}${path}`, {
     ...rest,
+    body,
     headers: {
-      'Content-Type': 'application/json',
+      ...(hasJsonBody ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },

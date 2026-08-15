@@ -8,7 +8,8 @@ import type {
   AdminUserSubscription,
 } from '@cansy/shared-types';
 import { TierBadge } from '../components/TierBadge';
-import { adminApiRequest } from '../lib/api';
+import { adminApiRequest, ApiRequestError } from '../lib/api';
+import { useIsAdminActor } from '../lib/hooks/use-is-admin-actor';
 import { STATUS_LABELS, statusBadgeClass } from '../lib/labels';
 
 type TabId = 'overview' | 'activity' | 'subscriptions';
@@ -26,6 +27,7 @@ export function UserDetailPage() {
   const [subscriptions, setSubscriptions] = useState<AdminUserSubscription[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const isAdminActor = useIsAdminActor();
 
   const loadUser = useCallback(async () => {
     if (!id) return;
@@ -73,8 +75,12 @@ export function UserDetailPage() {
     try {
       await adminApiRequest<AdminUserDetail>(path, { method: 'POST' });
       await loadUser();
-    } catch {
-      setError('İşlem başarısız.');
+    } catch (err) {
+      if (err instanceof ApiRequestError) {
+        setError(err.message);
+      } else {
+        setError('İşlem başarısız.');
+      }
     } finally {
       setPending(false);
     }
@@ -168,44 +174,52 @@ export function UserDetailPage() {
             </div>
           </div>
           <div className="btn-row">
-            {user.status === 'active' ? (
-              <button
-                type="button"
-                className="btn btn-danger"
-                disabled={pending}
-                onClick={() => void runAction(`/admin/users/${id}/suspend`)}
-              >
-                Askıya al
-              </button>
-            ) : null}
-            {user.status === 'suspended' ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={pending}
-                onClick={() => void runAction(`/admin/users/${id}/unsuspend`)}
-              >
-                Askıyı kaldır
-              </button>
-            ) : null}
-            {user.status === 'deleted' ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={pending}
-                onClick={() => void runAction(`/admin/users/${id}/restore`)}
-              >
-                Geri yükle
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={pending}
-              onClick={() => void runAction(`/admin/users/${id}/reset-onboarding`)}
-            >
-              Onboarding sıfırla
-            </button>
+            {isAdminActor ? (
+              <>
+                {user.status === 'active' ? (
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    disabled={pending}
+                    onClick={() => void runAction(`/admin/users/${id}/suspend`)}
+                  >
+                    Askıya al
+                  </button>
+                ) : null}
+                {user.status === 'suspended' ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={pending}
+                    onClick={() => void runAction(`/admin/users/${id}/unsuspend`)}
+                  >
+                    Askıyı kaldır
+                  </button>
+                ) : null}
+                {user.status === 'deleted' ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={pending}
+                    onClick={() => void runAction(`/admin/users/${id}/restore`)}
+                  >
+                    Geri yükle
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={pending}
+                  onClick={() => void runAction(`/admin/users/${id}/reset-onboarding`)}
+                >
+                  Onboarding sıfırla
+                </button>
+              </>
+            ) : (
+              <p className="muted">
+                Askıya alma ve benzeri işlemler yalnızca <strong>admin</strong> rolü ile yapılabilir.
+              </p>
+            )}
           </div>
         </div>
       ) : null}

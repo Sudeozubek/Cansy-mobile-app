@@ -107,6 +107,26 @@ enum EngagementTier {
   high
 }
 
+enum SupportTicketStatus {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+enum SupportTicketSource {
+  mobile
+  admin
+}
+
+enum SupportTicketCategory {
+  general
+  bug
+  billing
+  import
+  other
+}
+
 model User {
   id                String          @id @default(cuid())
   email             String          @unique
@@ -144,6 +164,7 @@ model User {
   analyticsEvents   AnalyticsEvent[]
   catalogSuggestions ProviderCatalogSuggestion[]
   adminAuditLogs    AdminAuditLog[] @relation("AdminAuditActor")
+  supportTickets    SupportTicket[]
 
   @@index([engagementTier])
 }
@@ -441,4 +462,24 @@ model AdminAuditLog {
 
   @@index([createdAt(sort: Desc)])
   @@index([actorUserId])
+}
+
+model SupportTicket {
+  id           String                @id @default(cuid())
+  userId       String
+  subject      String
+  body         String
+  category     SupportTicketCategory @default(general)
+  status       SupportTicketStatus   @default(open)
+  source       SupportTicketSource   @default(mobile)
+  internalNote String?
+  resolutionMessage String?
+  resolvedAt   DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status, createdAt])
 }
