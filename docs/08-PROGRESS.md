@@ -1,7 +1,25 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 14 Ağustos 2026 (gece — i18n locale, insights locale, timeline UX)
+> **Son güncelleme:** 15 Ağustos 2026 — product tour (coach marks) eklendi
+
+---
+
+## Bu oturumda tamamlananlar (15 Ağustos — product tour)
+
+### İlk giriş product tour (coach marks)
+- **6 adım:** aylık toplam → Cansy Score → bu hafta → tasarruf → `+` tab → abonelikler tab
+- **Spotlight overlay:** 4-parça dim mask + lavender ring; hole üzerinde dokunma bloklanır
+- **Glass tooltip:** İlerle / Geri / Atla / Başla; adım sayacı (`1/6`)
+- **Persist:** SecureStore `cansy.productTour` — `userId`, `status`, `step`, `eligible`
+- **Yeni kayıt:** tur otomatik başlar (dashboard yüklendikten ~600ms sonra)
+- **Yarım kalınca:** resume sheet — *Devam et* / *Baştan başla*
+- **Ayarlar:** *Uygulama turunu tekrar göster*
+- **i18n:** TR + EN (`productTour.*`)
+- **Analytics:** `product_tour_started`, `step_viewed`, `back`, `skipped`, `completed`, `resumed`, `restarted`
+- **Testler:** `__tests__/product-tour.test.ts` (12 test — persistence, logic, geometry, copy)
+
+**Dosyalar:** `components/product-tour/*`, `lib/product-tour/*`, `store/product-tour-store.ts`
 
 ---
 

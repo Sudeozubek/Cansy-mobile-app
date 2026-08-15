@@ -1,9 +1,11 @@
 import { getUserGreetingName } from '@cansy/shared-types';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { openSubscriptionDetail } from '@/lib/navigation';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { TourTarget, useTourTargets } from '@/components/product-tour/TourTargetContext';
 import { HomeCansyScoreCard } from '@/components/HomeCansyScoreCard';
 import { MonthlySpendChart } from '@/components/MonthlySpendChart';
 import { ProviderLogo } from '@/components/ProviderLogo';
@@ -18,10 +20,14 @@ import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 import { useAuthStore } from '@/store/auth-store';
+import { useProductTourStore } from '@/store/product-tour-store';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
+  const setHomeReady = useProductTourStore((s) => s.setHomeReady);
+  const scrollRef = useRef<ScrollView>(null);
+  const { registerScrollView, onHomeScroll, registerContentOffset } = useTourTargets();
   const { data, isPending, isError, refetch } = useDashboard();
   const greetingName = user ? getUserGreetingName(user) : '';
   const { colors } = useTheme();
@@ -59,6 +65,21 @@ export default function HomeScreen() {
     },
     heroRow: { flexDirection: 'row', gap: 12, marginBottom: 16, alignItems: 'stretch' },
     heroLeft: { flex: 1, justifyContent: 'center' },
+    tourHeroTarget: {
+      flex: 1,
+      alignSelf: 'flex-start',
+      paddingTop: 2,
+      paddingBottom: 4,
+      paddingRight: 4,
+    },
+    tourUpcomingHeader: {
+      alignSelf: 'stretch',
+      marginHorizontal: -16,
+      paddingHorizontal: 16,
+      marginTop: -16,
+      paddingTop: 16,
+      paddingBottom: 8,
+    },
     heroAmount: {
       fontSize: typography.display.fontSize,
       lineHeight: typography.display.lineHeight,
@@ -116,12 +137,28 @@ export default function HomeScreen() {
     chartSection: { marginTop: 20 },
   }));
 
+  useEffect(() => {
+    registerScrollView(scrollRef);
+  }, [registerScrollView]);
+
+  useEffect(() => {
+    if (!isPending && data) {
+      setHomeReady(true);
+    } else {
+      setHomeReady(false);
+    }
+    return () => setHomeReady(false);
+  }, [data, isPending, setHomeReady]);
+
   return (
     <AtmosphereBackground>
       <SafeAreaView style={[styles.safe, { paddingBottom: bottomInset }]} edges={['top']}>
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={onHomeScroll}
         >
           <View style={styles.header}>
             <Text style={styles.wordmark}>{t.common.appName}</Text>
@@ -147,7 +184,7 @@ export default function HomeScreen() {
             {(dashboard) => (
               <>
               <View style={styles.heroRow}>
-                <View style={styles.heroLeft}>
+                <TourTarget id="hero" style={styles.tourHeroTarget}>
                   <Text style={styles.heroAmount}>{formatMoney(dashboard.monthlySpend)}</Text>
                   <Text style={styles.heroLabel}>{t.home.monthlyLabel}</Text>
                   <Text style={styles.heroSub}>
@@ -160,14 +197,16 @@ export default function HomeScreen() {
                       {formatMoney(Math.abs(dashboard.periodChange))} {t.home.periodChange}
                     </Text>
                   ) : null}
-                </View>
-                <HomeCansyScoreCard
-                  score={dashboard.cansScore}
-                  band={dashboard.cansScoreBand}
-                  title={t.home.scoreTitle}
-                  onPress={() => router.push('/score')}
-                  onInfoPress={() => router.push('/score')}
-                />
+                </TourTarget>
+                <TourTarget id="score">
+                  <HomeCansyScoreCard
+                    score={dashboard.cansScore}
+                    band={dashboard.cansScoreBand}
+                    title={t.home.scoreTitle}
+                    onPress={() => router.push('/score')}
+                    onInfoPress={() => router.push('/score')}
+                  />
+                </TourTarget>
               </View>
 
               {dashboard.attentionCount > 0 ? (
@@ -182,22 +221,24 @@ export default function HomeScreen() {
               ) : null}
 
               <GlassCard contentPadding={16}>
-                <View style={styles.cardSectionHeader}>
-                  <View style={styles.sectionHeaderTop}>
-                    <Text style={styles.sectionEyebrow}>{t.home.upcomingEyebrow}</Text>
-                    {dashboard.upcomingThisWeek.items.length > 0 ? (
-                      <Pressable onPress={() => router.push('/renewals')}>
-                        <Text style={styles.viewAll}>{t.home.viewAllRenewals}</Text>
-                      </Pressable>
-                    ) : null}
+                <TourTarget id="upcoming" style={styles.tourUpcomingHeader}>
+                  <View style={styles.cardSectionHeader}>
+                    <View style={styles.sectionHeaderTop}>
+                      <Text style={styles.sectionEyebrow}>{t.home.upcomingEyebrow}</Text>
+                      {dashboard.upcomingThisWeek.items.length > 0 ? (
+                        <Pressable onPress={() => router.push('/renewals')}>
+                          <Text style={styles.viewAll}>{t.home.viewAllRenewals}</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                    <Text style={styles.sectionTitle}>
+                      {t.home.upcomingSummary.replace(
+                        '{amount}',
+                        formatMoney(dashboard.upcomingThisWeek.total),
+                      )}
+                    </Text>
                   </View>
-                  <Text style={styles.sectionTitle}>
-                    {t.home.upcomingSummary.replace(
-                      '{amount}',
-                      formatMoney(dashboard.upcomingThisWeek.total),
-                    )}
-                  </Text>
-                </View>
+                </TourTarget>
 
                 {dashboard.upcomingThisWeek.items.length === 0 ? (
                   <Text style={styles.empty}>{t.home.emptyUpcoming}</Text>
@@ -235,11 +276,19 @@ export default function HomeScreen() {
                 )}
               </GlassCard>
 
-              <View style={styles.savingsSection}>
-                <SavingsSummaryCard
-                  confirmedAmount={dashboard.confirmedSavings}
-                  potentialAmount={dashboard.potentialSavings}
-                />
+              <View
+                style={styles.savingsSection}
+                onLayout={(event) => {
+                  const { y, height } = event.nativeEvent.layout;
+                  registerContentOffset('savings', { y, height });
+                }}
+              >
+                <TourTarget id="savings">
+                  <SavingsSummaryCard
+                    confirmedAmount={dashboard.confirmedSavings}
+                    potentialAmount={dashboard.potentialSavings}
+                  />
+                </TourTarget>
               </View>
 
               <View style={styles.chartSection}>

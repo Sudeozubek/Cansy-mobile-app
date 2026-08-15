@@ -26,8 +26,10 @@ import { getUserFullName, THEME_PREFERENCES, type ThemePreference } from '@cansy
 import { typography } from '@/lib/theme';
 import { useUpdateThemePreference } from '@/lib/hooks/use-theme-preference';
 import { useTranslation } from '@/lib/i18n/use-translation';
+import { trackProductTourStarted } from '@/lib/analytics-events';
 import { useBottomTabInset, useTheme, useThemedStyles } from '@/lib/use-theme';
 import { useAuthStore } from '@/store/auth-store';
+import { useProductTourStore } from '@/store/product-tour-store';
 import { LanguageChips } from '@/components/LanguageChips';
 import type { AppLocale } from '@/lib/i18n/locale';
 
@@ -54,6 +56,8 @@ export default function SettingsScreen() {
   const { t, locale, setLocale } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+  const requestReplay = useProductTourStore((s) => s.requestReplay);
+  const startTour = useProductTourStore((s) => s.startTour);
   const { data: reminderSettings, isPending: remindersPending, isError: remindersError, refetch: refetchReminders } = useReminderSettings();
   const updateReminders = useUpdateReminderSettings();
   const updateTheme = useUpdateThemePreference();
@@ -233,6 +237,21 @@ export default function SettingsScreen() {
               );
             })}
           </View>
+        </GlassCard>
+
+        <Text style={styles.sectionLabel}>{t.settings.help}</Text>
+        <GlassCard style={styles.reminderCard}>
+          <GhostButton
+            label={t.settings.replayProductTour}
+            onPress={() => {
+              void (async () => {
+                await requestReplay();
+                trackProductTourStarted({ method: 'settings' });
+                router.navigate('/(tabs)/home');
+                await startTour();
+              })();
+            }}
+          />
         </GlassCard>
 
         <Text style={styles.sectionLabel}>{t.settings.account}</Text>

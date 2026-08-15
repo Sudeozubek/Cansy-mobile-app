@@ -13,6 +13,7 @@ import {
   REFRESH_TOKEN_KEY,
   restoreAuthSession,
 } from '@/lib/auth-session';
+import { useProductTourStore } from '@/store/product-tour-store';
 
 interface AuthState {
   user: UserPublic | null;
@@ -74,6 +75,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           accessToken: session.tokens.accessToken,
           refreshToken: session.tokens.refreshToken,
         });
+        void useProductTourStore.getState().reconcileForUser(session.user!.id);
         return;
       }
 
@@ -99,6 +101,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         accessToken: result.tokens.accessToken,
         refreshToken: result.tokens.refreshToken,
       });
+      void useProductTourStore.getState().reconcileForUser(result.user.id);
       return true;
     } catch (error) {
       // Sadece geçersiz refresh token'da çıkış yap
@@ -128,6 +131,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: result.tokens.accessToken,
       refreshToken: result.tokens.refreshToken,
     });
+    void useProductTourStore.getState().reconcileForUser(result.user.id);
     trackLoginCompleted();
     await replayPendingAnalytics();
     void import('@/lib/push-notifications').then(({ syncPushTokenWithApi }) =>
@@ -143,6 +147,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: result.tokens.accessToken,
       refreshToken: result.tokens.refreshToken,
     });
+    await useProductTourStore.getState().markEligibleForNewUser();
     trackRegisterCompleted();
     await replayPendingAnalytics();
     void import('@/lib/push-notifications').then(({ syncPushTokenWithApi }) =>
