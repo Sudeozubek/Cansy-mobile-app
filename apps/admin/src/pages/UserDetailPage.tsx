@@ -7,7 +7,9 @@ import type {
   AdminUserSession,
   AdminUserSubscription,
 } from '@cansy/shared-types';
+import { TierBadge } from '../components/TierBadge';
 import { adminApiRequest } from '../lib/api';
+import { STATUS_LABELS, statusBadgeClass } from '../lib/labels';
 
 type TabId = 'overview' | 'activity' | 'subscriptions';
 
@@ -120,7 +122,11 @@ export function UserDetailPage() {
           <div className="detail-grid">
             <div className="detail-item">
               <label>Durum</label>
-              <div>{user.status}</div>
+              <div>
+                <span className={statusBadgeClass(user.status)}>
+                  {STATUS_LABELS[user.status] ?? user.status}
+                </span>
+              </div>
             </div>
             <div className="detail-item">
               <label>Rol</label>
@@ -146,10 +152,12 @@ export function UserDetailPage() {
               <label>Abonelik</label>
               <div>{user.subscriptionCount}</div>
             </div>
-          <div className="detail-item">
-            <label>Etkileşim tier</label>
-            <div>{user.engagementTier}</div>
-          </div>
+            <div className="detail-item">
+              <label>Etkileşim tier</label>
+              <div>
+                <TierBadge tier={user.engagementTier} />
+              </div>
+            </div>
           <div className="detail-item">
             <label>Timezone</label>
               <div>{user.timezone}</div>

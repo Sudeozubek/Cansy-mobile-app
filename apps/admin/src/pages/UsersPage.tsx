@@ -1,34 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { AdminUsersListResponse, EngagementTier } from '@cansy/shared-types';
-import { adminApiRequest } from '../lib/api';
+import { ErrorRetry } from '../components/ErrorRetry';
 import { Pagination } from '../components/Pagination';
+import { TierBadge } from '../components/TierBadge';
+import { adminApiRequest } from '../lib/api';
+import { STATUS_LABELS, TIER_LABELS, statusBadgeClass } from '../lib/labels';
 
 const PAGE_SIZE = 25;
-
-const TIER_LABELS: Record<EngagementTier, string> = {
-  new: 'Yeni',
-  inactive: 'Geri dönmedi',
-  dormant: 'Uykuda',
-  low: 'Düşük',
-  medium: 'Orta',
-  high: 'Yüksek',
-};
-
-function statusBadge(status: string) {
-  if (status === 'active') return 'badge badge-active';
-  if (status === 'suspended') return 'badge badge-suspended';
-  return 'badge badge-deleted';
-}
-
-function tierBadge(tier: EngagementTier) {
-  return `badge badge-tier-${tier}`;
-}
 
 export function UsersPage() {
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(() => searchParams.get('status') ?? '');
   const [lastLogin, setLastLogin] = useState('');
   const [hasSubscription, setHasSubscription] = useState('');
   const [engagementTier, setEngagementTier] = useState(
@@ -39,6 +23,7 @@ export function UsersPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setStatus(searchParams.get('status') ?? '');
     setEngagementTier(searchParams.get('engagementTier') ?? '');
   }, [searchParams]);
 
@@ -46,7 +31,7 @@ export function UsersPage() {
     setPage(1);
   }, [search, status, lastLogin, hasSubscription, engagementTier]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     const query = new URLSearchParams({
       page: String(page),
       pageSize: String(PAGE_SIZE),
@@ -67,10 +52,15 @@ export function UsersPage() {
       query.set('engagementTier', engagementTier);
     }
 
-    void adminApiRequest<AdminUsersListResponse>(`/admin/users?${query.toString()}`)
+    setError(null);
+    return adminApiRequest<AdminUsersListResponse>(`/admin/users?${query.toString()}`)
       .then(setData)
       .catch(() => setError('Kullanıcı listesi yüklenemedi.'));
   }, [search, status, lastLogin, hasSubscription, engagementTier, page]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   return (
     <>
@@ -113,10 +103,10 @@ export function UsersPage() {
           <option value="false">Aboneliği yok</option>
         </select>
       </div>
-      {error ? <p className="error-text">{error}</p> : null}
-      {!data ? (
+      {error ? <ErrorRetry message={error} onRetry={() => void load()} /> : null}
+      {!data && !error ? (
         <p className="muted">Yükleniyor…</p>
-      ) : (
+      ) : data ? (
         <div className="card">
           <table className="table">
             <thead>
@@ -143,12 +133,12 @@ export function UsersPage() {
                       <Link to={`/users/${user.id}`}>{user.email}</Link>
                     </td>
                     <td>
-                      <span className={statusBadge(user.status)}>{user.status}</span>
+                      <span className={statusBadgeClass(user.status)}>
+                        {STATUS_LABELS[user.status] ?? user.status}
+                      </span>
                     </td>
                     <td>
-                      <span className={tierBadge(user.engagementTier)}>
-                        {TIER_LABELS[user.engagementTier]}
-                      </span>
+                      <TierBadge tier={user.engagementTier} />
                     </td>
                     <td>
                       {user.lastLoginAt
@@ -169,7 +159,7 @@ export function UsersPage() {
             onPageChange={setPage}
           />
         </div>
-      )}
+      ) : null}
     </>
   );
 }

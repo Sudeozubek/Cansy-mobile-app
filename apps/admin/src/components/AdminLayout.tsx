@@ -1,8 +1,10 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { logoutAdmin } from '../lib/api';
+import { useAdminSession } from '../lib/hooks/use-admin-session';
 
 export function AdminLayout() {
   const navigate = useNavigate();
+  const session = useAdminSession();
 
   return (
     <div className="app-shell">
@@ -35,7 +37,13 @@ export function AdminLayout() {
           <span className="nav-disabled">Destek</span>
           <span className="nav-disabled">AI & Ayarlar</span>
         </nav>
-        <div style={{ marginTop: 24, padding: '0 8px' }}>
+        <div className="sidebar-footer">
+          {session ? (
+            <div className="session-info">
+              <div className="session-email">{session.email}</div>
+              <div className="session-role">{session.role}</div>
+            </div>
+          ) : null}
           <button
             type="button"
             className="btn btn-secondary"

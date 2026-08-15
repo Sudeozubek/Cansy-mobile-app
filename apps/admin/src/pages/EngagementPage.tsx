@@ -6,15 +6,7 @@ import type {
   EngagementTier,
 } from '@cansy/shared-types';
 import { adminApiRequest } from '../lib/api';
-
-const TIER_LABELS: Record<EngagementTier, string> = {
-  new: 'Yeni',
-  inactive: 'Geri dönmedi',
-  dormant: 'Uykuda',
-  low: 'Düşük',
-  medium: 'Orta',
-  high: 'Yüksek',
-};
+import { TIER_LABELS } from '../lib/labels';
 
 export function EngagementPage() {
   const [segments, setSegments] = useState<AdminSegmentsResponse | null>(null);

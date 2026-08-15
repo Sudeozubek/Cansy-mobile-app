@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { AdminSessionInfo } from '@cansy/shared-types';
 import { ApiRequestError, adminApiRequest, loginAdmin } from '../lib/api';
-import { clearSession, setTokens } from '../lib/auth';
+import { clearSession, isAuthenticated, setTokens } from '../lib/auth';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -10,6 +10,37 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(isAuthenticated());
+
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      setCheckingSession(false);
+      return;
+    }
+
+    void adminApiRequest<AdminSessionInfo>('/admin/session')
+      .then((session) => {
+        if (session.role === 'admin' || session.role === 'support') {
+          navigate('/', { replace: true });
+          return;
+        }
+        clearSession();
+      })
+      .catch(() => {
+        clearSession();
+      })
+      .finally(() => {
+        setCheckingSession(false);
+      });
+  }, [navigate]);
+
+  if (checkingSession) {
+    return (
+      <div className="login-page">
+        <p className="muted">Oturum doğrulanıyor…</p>
+      </div>
+    );
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
