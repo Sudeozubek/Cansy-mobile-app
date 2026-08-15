@@ -2,7 +2,7 @@ import type { LayoutRect, SpotlightRect } from './types';
 
 export const SPOTLIGHT_PADDING = 10;
 export const SPOTLIGHT_BORDER_RADIUS = 16;
-export const TOOLTIP_ESTIMATED_HEIGHT = 220;
+export const TOOLTIP_ESTIMATED_HEIGHT = 268;
 export const TOOLTIP_VERTICAL_GAP = 16;
 
 export function expandRect(rect: LayoutRect, padding: number): SpotlightRect {

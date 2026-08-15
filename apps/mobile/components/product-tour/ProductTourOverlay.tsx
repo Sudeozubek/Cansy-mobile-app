@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -8,21 +8,21 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GhostButton, PrimaryButton } from '@/components/ui/Button';
-import { GlassCard } from '@/components/ui/GlassCard';
+import { ProductTourDimMask } from '@/components/product-tour/ProductTourDimMask';
+import { ProductTourSpotlightRing } from '@/components/product-tour/ProductTourSpotlightRing';
+import { ProductTourTooltipCard } from '@/components/product-tour/ProductTourTooltipCard';
 import {
-  buildDimmingRects,
   computeTooltipTop,
   pickTooltipPlacement,
   TOOLTIP_ESTIMATED_HEIGHT,
 } from '@/lib/product-tour/geometry';
 import { expandRectForTourStep, adjustSpotlightForTourStep } from '@/lib/product-tour/spotlight';
-import { getNextTourStep, isLastTourStep } from '@/lib/product-tour/logic';
+import { isLastTourStep } from '@/lib/product-tour/logic';
 import { getTourStepContent } from '@/lib/product-tour/step-content';
 import { TOUR_STEP_IDS, type LayoutRect, type SpotlightRect } from '@/lib/product-tour/types';
 import { useTranslation } from '@/lib/i18n/use-translation';
 import { typography } from '@/lib/theme';
-import { useThemedStyles } from '@/lib/use-theme';
+import { useTheme, useThemedStyles } from '@/lib/use-theme';
 import {
   trackProductTourBack,
   trackProductTourCompleted,
@@ -50,6 +50,8 @@ export function ProductTourOverlay({
   onSkip,
 }: ProductTourOverlayProps) {
   const { t } = useTranslation();
+  const { colors, scheme } = useTheme();
+  const isDark = scheme === 'dark';
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [spotlight, setSpotlight] = useState<SpotlightRect | null>(null);
@@ -58,67 +60,44 @@ export function ProductTourOverlay({
   const isLast = isLastTourStep(step);
   const canGoBack = step > 0;
 
-  const styles = useThemedStyles((c) => ({
-    skip: {
-      position: 'absolute',
-      top: insets.top + 8,
-      right: 20,
-      zIndex: 4,
-      paddingVertical: 8,
-      paddingHorizontal: 4,
-    },
-    skipText: {
-      fontSize: typography.body.fontSize,
-      color: c.lavenderSoft,
-      fontWeight: '600',
-    },
-    dim: {
-      position: 'absolute',
-      backgroundColor: 'rgba(15, 23, 42, 0.68)',
-    },
-    ring: {
-      position: 'absolute',
-      borderWidth: 2,
-      borderColor: c.lavender,
-      backgroundColor: 'transparent',
-    },
-    tooltip: {
-      position: 'absolute',
-      left: 20,
-      right: 20,
-      zIndex: 3,
-    },
-    stepLabel: {
-      fontSize: typography.label.fontSize,
-      letterSpacing: typography.label.letterSpacing,
-      textTransform: 'uppercase',
-      color: c.inkTertiary,
-      marginBottom: 8,
-    },
-    title: {
-      fontSize: typography.h2.fontSize,
-      fontWeight: '600',
-      color: c.inkNavy,
-      marginBottom: 8,
-    },
-    body: {
-      fontSize: typography.body.fontSize,
-      lineHeight: typography.body.lineHeight,
-      color: c.inkSecondary,
-      marginBottom: 20,
-    },
-    actions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-    backButton: {
-      minWidth: 88,
-    },
-    nextButton: {
-      flex: 1,
-    },
-  }));
+  const styles = useThemedStyles((c, colorScheme) => {
+    const dark = colorScheme === 'dark';
+
+    return {
+      dim: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: dark ? c.overlayScrim : 'rgba(15, 23, 42, 0.5)',
+      },
+      skip: {
+        position: 'absolute',
+        top: insets.top + 8,
+        right: 20,
+        zIndex: 4,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        borderRadius: 20,
+        backgroundColor: dark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(255, 255, 255, 0.9)',
+        borderWidth: 1,
+        borderColor: dark ? 'rgba(165, 180, 252, 0.2)' : c.borderGlass,
+      },
+      skipText: {
+        fontSize: typography.body.fontSize,
+        color: dark ? c.lavenderSoft : c.indigo,
+        fontWeight: '600',
+      },
+      tooltip: {
+        position: 'absolute',
+        left: 20,
+        right: 20,
+        zIndex: 3,
+      },
+    };
+  });
+
+  const scrimColor = isDark ? colors.overlayScrim : 'rgba(15, 23, 42, 0.5)';
+  const ringColor = isDark ? colors.lavender : colors.indigo;
+  const glowColor = isDark ? colors.lavender : colors.indigo;
+  const glowOpacity = isDark ? 0.45 : 0.32;
 
   const remeasure = useCallback(async () => {
     const rect = await measureTarget();
@@ -160,19 +139,6 @@ export function ProductTourOverlay({
     };
   }, [remeasure, step, stepId, targetReady, visible]);
 
-  const dimRects = useMemo(() => {
-    if (!spotlight) {
-      return buildDimmingRects(screenWidth, screenHeight, {
-        x: screenWidth / 2 - 1,
-        y: screenHeight / 2 - 1,
-        width: 2,
-        height: 2,
-        borderRadius: 8,
-      });
-    }
-    return buildDimmingRects(screenWidth, screenHeight, spotlight);
-  }, [screenHeight, screenWidth, spotlight]);
-
   const tooltipPlacement = spotlight
     ? pickTooltipPlacement(spotlight, screenHeight)
     : 'below';
@@ -187,21 +153,16 @@ export function ProductTourOverlay({
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onSkip}>
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        {dimRects.map((rect, index) => (
-          <View
-            key={index}
-            pointerEvents="auto"
-            style={[
-              styles.dim,
-              {
-                left: rect.x,
-                top: rect.y,
-                width: rect.width,
-                height: rect.height,
-              },
-            ]}
+        {spotlight ? (
+          <ProductTourDimMask
+            width={screenWidth}
+            height={screenHeight}
+            scrimColor={scrimColor}
+            hole={spotlight}
           />
-        ))}
+        ) : (
+          <View pointerEvents="auto" style={styles.dim} />
+        )}
 
         {spotlight ? (
           <>
@@ -218,18 +179,13 @@ export function ProductTourOverlay({
                 zIndex: 2,
               }}
             />
-            <View
-              pointerEvents="none"
-              style={[
-                styles.ring,
-                {
-                  left: spotlight.x,
-                  top: spotlight.y,
-                  width: spotlight.width,
-                  height: spotlight.height,
-                  borderRadius: spotlight.borderRadius,
-                },
-              ]}
+            <ProductTourSpotlightRing
+              width={screenWidth}
+              height={screenHeight}
+              hole={spotlight}
+              ringColor={ringColor}
+              glowColor={glowColor}
+              glowOpacity={glowOpacity}
             />
           </>
         ) : null}
@@ -246,37 +202,31 @@ export function ProductTourOverlay({
           <Text style={styles.skipText}>{t.productTour.skip}</Text>
         </Pressable>
 
-        <GlassCard contentPadding={20} style={[styles.tooltip, { top: tooltipTop }]}>
-          <Text style={styles.stepLabel}>
-            {t.productTour.stepCounter
-              .replace('{current}', String(step + 1))
-              .replace('{total}', String(TOUR_STEP_IDS.length))}
-          </Text>
-          <Text style={styles.title}>{content.title}</Text>
-          <Text style={styles.body}>{content.body}</Text>
-          <View style={styles.actions}>
-            {canGoBack ? (
-              <GhostButton
-                label={t.productTour.back}
-                onPress={() => {
-                  trackProductTourBack({ fromStep: step });
-                  onBack();
-                }}
-                style={styles.backButton}
-              />
-            ) : null}
-            <PrimaryButton
-              label={isLast ? t.productTour.finish : t.productTour.next}
-              onPress={() => {
-                if (isLast) {
-                  trackProductTourCompleted({ stepsViewed: step + 1 });
-                }
-                onNext();
-              }}
-              style={styles.nextButton}
-            />
-          </View>
-        </GlassCard>
+        <ProductTourTooltipCard
+          style={[styles.tooltip, { top: tooltipTop }]}
+          step={step}
+          totalSteps={TOUR_STEP_IDS.length}
+          stepLabel={t.productTour.stepCounter
+            .replace('{current}', String(step + 1))
+            .replace('{total}', String(TOUR_STEP_IDS.length))}
+          title={content.title}
+          body={content.body}
+          canGoBack={canGoBack}
+          isLast={isLast}
+          backLabel={t.productTour.back}
+          nextLabel={t.productTour.next}
+          finishLabel={t.productTour.finish}
+          onBack={() => {
+            trackProductTourBack({ fromStep: step });
+            onBack();
+          }}
+          onNext={() => {
+            if (isLast) {
+              trackProductTourCompleted({ stepsViewed: step + 1 });
+            }
+            onNext();
+          }}
+        />
       </View>
     </Modal>
   );

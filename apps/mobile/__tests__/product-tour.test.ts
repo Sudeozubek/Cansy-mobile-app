@@ -20,7 +20,7 @@ import {
   pickTooltipPlacement,
 } from '@/lib/product-tour/geometry';
 import { computeScrollOffsetForTarget } from '@/lib/product-tour/scroll-math';
-import { adjustSpotlightForTourStep, expandRectForTourStep } from '@/lib/product-tour/spotlight';
+import { adjustSpotlightForTourStep, computeSpotlightBorderRadius, expandRectForTourStep } from '@/lib/product-tour/spotlight';
 import { getTourStepContent } from '@/lib/product-tour/step-content';
 import { tr } from '@/lib/i18n/tr';
 
@@ -153,6 +153,15 @@ describe('product tour spotlight', () => {
     const savingsBase = expandRectForTourStep('savings', rect);
     const savingsAdjusted = adjustSpotlightForTourStep('savings', savingsBase, 390);
     expect(savingsAdjusted.width).toBe(350);
+  });
+
+  it('matches spotlight corners to target shape', () => {
+    expect(computeSpotlightBorderRadius('tab-add', 72, 72)).toBe(36);
+    expect(computeSpotlightBorderRadius('score', 176, 176)).toBe(18);
+    expect(computeSpotlightBorderRadius('tab-settings', 64, 52)).toBe(20);
+
+    const add = expandRectForTourStep('tab-add', { x: 100, y: 500, width: 56, height: 56 });
+    expect(add.borderRadius).toBe(36);
   });
 });
 
