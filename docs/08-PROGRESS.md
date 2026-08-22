@@ -1,13 +1,14 @@
 # 08 — Oturum İlerlemesi
 
 > **Amaç:** Bir sonraki çalışmada nerede kaldığımızı hızlıca görmek.  
-> **Son güncelleme:** 15 Ağustos 2026 — Phase 6b-2 destek talepleri + düzeltmeler + web polish
+> **Son güncelleme:** 22 Ağustos 2026 — Yayın öncesi checklist eklendi
 
 ---
 
 ## Genel durum
 
-**Faz:** **Phase 6b-2** — Support tickets  
+**Faz:** **Launch hazırlığı** (önce altyapı → test → mağaza)  
+**Yayın checklist:** [docs/09-LAUNCH-CHECKLIST.md](09-LAUNCH-CHECKLIST.md) — tamamladıkça orada işaretle, özet buraya yaz  
 **Admin spec:** [docs/07-ADMIN-PANEL.md](07-ADMIN-PANEL.md)
 
 | Alan | Durum |
@@ -168,9 +169,27 @@
 
 ---
 
+## Launch hazırlığı (22 Ağustos 2026)
+
+Detaylı madde listesi: **[09-LAUNCH-CHECKLIST.md](09-LAUNCH-CHECKLIST.md)**
+
+| Aşama | Özet |
+|-------|------|
+| 1 Altyapı | ⏳ API production deploy, domain, env |
+| 2 Yasal | ⏳ Gizlilik canlı doğrula; terms eksik |
+| 3 Mobil → prod | ⏳ `EXPO_PUBLIC_API_URL` EAS’ta yok |
+| 4 Test | ⏳ Production ile gerçek cihaz QA |
+| 5 Google Play | ⏳ |
+| 6 App Store | ⏳ Apple Developer enrollment takılı (Case 20000137720239) |
+| 8 Admin panel | ⏳ Kod bitti (6a–6b-2); production deploy + QA → checklist Aşama 8 |
+
+### Bu oturumda (checklist)
+
+- [x] `09-LAUNCH-CHECKLIST.md` oluşturuldu
+
 ## EAS / Apple (ertelendi)
 
-- Apple Developer Program — Support cevabı bekleniyor
+- Apple Developer Program — Support cevabı bekleniyor (Ryan, trusted device çakışması)
 - Aktif olunca: `npx eas-cli@latest build --profile preview --platform ios`
 
 ---
