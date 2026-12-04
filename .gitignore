@@ -34,3 +34,24 @@ coverage/
 apps/mobile/.expo/
 apps/mobile/ios/
 apps/mobile/android/
+
+# Environment files — keep example templates
+.env.*
+!.env.example
+!**/.env.example
+
+# Signing keys and provisioning credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+*.jks
+*.keystore
+
+# Local databases and uploaded/test data
+*.db
+*.sqlite
+*.sqlite3
+uploads/
