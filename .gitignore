@@ -43,12 +43,22 @@ apps/mobile/android/
 # Signing keys and provisioning credentials
 *.pem
 *.key
+*.p8
 *.p12
 *.pfx
 *.mobileprovision
 *.provisionprofile
 *.jks
 *.keystore
+credentials.json
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+*-firebase-adminsdk-*.json
+
+# Supabase CLI local state
+supabase/.temp/
+.supabase/
 
 # Local databases and uploaded/test data
 *.db

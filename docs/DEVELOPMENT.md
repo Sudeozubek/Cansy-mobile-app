@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Node.js 20+
-- [Supabase](https://supabase.com/dashboard/project/fqelupbpqzbwfhlpadpm) project (PostgreSQL)
+- A [Supabase](https://supabase.com/dashboard) project (PostgreSQL)
 - iOS Simulator / Android Emulator / Expo Go
 
 ## Setup
@@ -18,7 +18,7 @@ cp .env apps/api/.env
 
 # Fill in .env from Supabase Dashboard:
 # - Settings → Database → Database password
-# - Settings → Database → Connect → pooler URI (region: ap-south-1 / Mumbai)
+# - Settings → Database → Connect → pooler URI (use the region shown there)
 # - Settings → API → publishable key → SUPABASE_PUBLISHABLE_KEY + EXPO_PUBLIC_*
 # - Settings → API → service_role → SUPABASE_SERVICE_ROLE_KEY (backend only)
 # - JWT_SECRET: openssl rand -base64 32
@@ -55,7 +55,7 @@ npm run dev:mobile
 
 ## Supabase connection notes
 
-- **Region:** `ap-south-1` (Mumbai) — use `aws-0-ap-south-1.pooler.supabase.com`
+- **Region:** use the pooler host from Supabase Connect (`aws-0-<region>.pooler.supabase.com`)
 - **DATABASE_URL** — transaction pooler port `6543` (`?pgbouncer=true`)
 - **DIRECT_URL** — session pooler port `5432` (Prisma migrations)
 - Direct host `db.*.supabase.co` is IPv6-only; pooler works on IPv4 networks

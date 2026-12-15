@@ -4,6 +4,20 @@
 
 Help users discover, track, understand, and cancel recurring subscriptions without connecting bank accounts or email.
 
+## Screens
+
+<p align="center">
+  <img src="design/mockups/v4-02-brand-auth.png" alt="Splash, onboarding, and sign in" width="880" />
+</p>
+
+<p align="center">
+  <img src="design/mockups/v4-01-atmosphere-dashboard.png" alt="Home dashboard" width="300" />
+</p>
+
+<p align="center">
+  <img src="design/mockups/v4-03-subscriptions.png" alt="Subscriptions, detail, and renewals" width="880" />
+</p>
+
 ---
 
 ## For AI Agents
